@@ -10,14 +10,10 @@ ranges below use v4. No submission portal files were checked.
 
 ## How to read the map
 
-The **199 original statements** have 196 checked, 1 dependent, 0 open internal, 2 external.
-Across **1035 named theorems** including helpers there are 1032 checked, 1 dependent, 0 open internal, 2 external.
-The two admissions remain explicit. Every definition is free of admissions.
-
-* **C** denotes a checked proof. Its transitive axiom list excludes `sorryAx`.
-* **D** denotes a Lean proof term that still reaches an admission.
-* **O** denotes an open internal proof with body `by sorry`.
-* **E** denotes a cited input with body `by sorry`.
+All **199 original statements** and all **1,178 named theorems** including
+supporting lemmas have checked proofs. **C** marks a proof whose transitive
+axiom list contains only allowed axioms. This includes the 18 cited inputs.
+[Theorem 1.1](THEOREM.md) has a separate statement comparison.
 
 The last column describes the manuscript argument. The [dependency audit](#dependency-audit)
 shows which citations the compiled proofs bypass. The manuscript entries retain their
@@ -72,10 +68,10 @@ Lemmas 3.1 and 4.6 are needed.
 | **Inputs** | | |
 | §3.1 (3.3), (3.4) · 1134–1150 | **C** [`kopylovCycle`](EvenForest/Bounds.lean#L1329), **C** [`fklvStability`](EvenForest/Stability.lean#L144) | External Kopylov and FKLV Thm 2.3, odd stability threshold |
 | App. A · 2091–2095, 2117 | **C** [`fklvDense`](EvenForest/Bounds.lean#L177), **C** [`fklvLift`](EvenForest/Bounds.lean#L465) | External FKLV Lemmas 4.6 and 3.1 for odd k |
-| §3.1 · 1191–1198, 1267–1275, 1354–1361 | **E** [`cycleFormula`](EvenForest/Inputs.lean#L11), **C** [`woodall`](EvenForest/Bounds.lean#L1552), **C** [`faudreeSchelp`](EvenForest/Bounds.lean#L1846) | External Cycle, Woodall and FS/Kop |
+| §3.1 · 1191–1198, 1267–1275, 1354–1361 | **C** [`cycleFormula`](EvenForest/Inputs.lean#L13), **C** [`woodall`](EvenForest/Bounds.lean#L1552), **C** [`faudreeSchelp`](EvenForest/Bounds.lean#L1846) | External Cycle, Woodall and FS/Kop |
 | §4.1 · 1677, 1710–1713, 1783–1787, 1841 | **C** [`egPath`](EvenForest/Bounds.lean#L598), **C** [`egCycle`](EvenForest/Bounds.lean#L938), **C** [`connectedPathBound`](EvenForest/Bounds.lean#L1870), **C** [`ore`](EvenForest/Bounds.lean#L1880) | External Erdős–Gallai via FKLV 1.1–1.2, Kop/BGLS and Ore |
 | App. A · 2149 | **C** [`hall`](EvenForest/Bounds.lean#L2075) | External Hall |
-| §3.1 (3.2) · 1081–1085, 1228 | **E** [`suzukiForest`](EvenForest/Inputs.lean#L27), **C** [`partitionFormula`](EvenForest/Bounds.lean#L2741), **C** [`spanningCriterion`](EvenForest/Bounds.lean#L2773) | External SuzukiForest, Edmonds specialization and AA/Suzuki criterion |
+| §3.1 (3.2) · 1081–1085, 1228 | **C** [`suzukiForest`](EvenForest/Inputs.lean#L31), **C** [`partitionFormula`](EvenForest/Bounds.lean#L2741), **C** [`spanningCriterion`](EvenForest/Bounds.lean#L2773) | External SuzukiForest, Edmonds specialization and AA/Suzuki criterion |
 | §3.1 · 1087–1090 | **C** [`tightPartition`](EvenForest/Bounds.lean#L2307), **C** [`badPartition`](EvenForest/Bounds.lean#L2841) | partitionFormula, tightness of the internal and crossing counts |
 | **LongPath** | | |
 | §3.2 Lemma 3.4 · 1383–1406 | **C** [`maximizeComponent`](EvenForest/LongPath.lean#L19), **C** [`noSmallBridge`](EvenForest/LongPath.lean#L28), **C** [`largeComponent`](EvenForest/LongPath.lean#L53), **C** [`longestInComponent`](EvenForest/LongPath.lean#L67), **C** [`forceLongPath`](EvenForest/LongPath.lean#L85) | Maximize component order, exclude bridges, exchange and close a longest path |
@@ -105,7 +101,7 @@ Lemmas 3.1 and 4.6 are needed.
 | §1.3 (1.3), §3 (3.1) · 615–628, 940–1029 | **C** [`initialBounds`](EvenForest/Cycles.lean#L34), **C** [`pairClique`](EvenForest/Cycles.lean#L42), **C** [`criticalDegree`](EvenForest/Cycles.lean#L51) | sandwich, monotoneAR, cliqueCLower, linearLower, yuanEvenPath, crossover, baseGap and deletionBound |
 | §3.1 Lemma 3.2 · 1092–1132 | **C** [`unattachedComponent`](EvenForest/Cycles.lean#L64), **C** [`noConsecutive`](EvenForest/Cycles.lean#L86), **C** [`outsideColors`](EvenForest/Cycles.lean#L111), **C** [`forbiddenAttachments`](EvenForest/Cycles.lean#L278), **C** [`cycleSplitting`](EvenForest/Cycles.lean#L377) | criticalDegree, outside colors, forbidden positions and nonconsecutive neighbors |
 | §3.1 odd m ≥ 11 · 1153–1189 | **C** [`oddBlockCount`](EvenForest/Cycles.lean#L474), **C** [`largeOddTwoConnected`](EvenForest/Cycles.lean#L582), **C** [`criticalRim`](EvenForest/Cycles.lean#L701), **C** [`oddObstruction`](EvenForest/Cycles.lean#L709) | Block counts, kopylovCycle, unattachedComponent and cycleSplitting |
-| §3.1 odd m = 5, 7, 9 · 1191–1216 | **D** [`cycleSmallValues`](EvenForest/Inputs.lean#L15), **C** [`oddSevenNine`](EvenForest/Cycles.lean#L1338), **C** [`fiveDeletion`](EvenForest/Cycles.lean#L1341), **C** [`fiveMin`](EvenForest/Cycles.lean#L764) | cycleFormula, deletionLoss, extendRainbow and criticalDegree |
+| §3.1 odd m = 5, 7, 9 · 1191–1216 | **C** [`cycleSmallValues`](EvenForest/Inputs.lean#L18), **C** [`oddSevenNine`](EvenForest/Cycles.lean#L1338), **C** [`fiveDeletion`](EvenForest/Cycles.lean#L1341), **C** [`fiveMin`](EvenForest/Cycles.lean#L764) | cycleFormula, deletionLoss, extendRainbow and criticalDegree |
 | §3.1 even m ≥ 8 · 1228–1293 | **C** [`uniqueDisappearance`](EvenForest/Cycles.lean#L779), **C** [`disappearingIncidences`](EvenForest/Cycles.lean#L951), **C** [`threeGroupsBound`](EvenForest/Cycles.lean#L1057), **C** [`evenConnected`](EvenForest/Cycles.lean#L1071), **C** [`evenCut`](EvenForest/Cycles.lean#L1235), **C** [`evenLargeRim`](EvenForest/Cycles.lean#L1346) | Disappearing colors, spanningCriterion, Woodall and criticalRim |
 | §3.1 Lemma 3.3 · 1295–1340 | **C** [`trimmedStability`](EvenForest/Cycles.lean#L2007), **C** [`alternatingBound`](EvenForest/Cycles.lean#L1793), **C** [`tenSwitch`](EvenForest/Cycles.lean#L1409), **C** [`switchRim`](EvenForest/Cycles.lean#L1517), **C** [`evenExchange`](EvenForest/Cycles.lean#L2038) | cycleSplitting, fklvStability, alternating classes, tenSwitch and switchRim |
 | §3.1 m = 6 · 1342–1377 | **C** [`pathSmallValues`](EvenForest/Cycles.lean#L2082), **C** [`sixComponent`](EvenForest/Cycles.lean#L2238), **C** [`sixTen`](EvenForest/Cycles.lean#L2351), **C** [`sixEleven`](EvenForest/Cycles.lean#L2543) | cycleSmallValues, criticalDegree, tenSwitch, faudreeSchelp and the components of order 10 or 11 |
@@ -134,19 +130,15 @@ Lemmas 3.1 and 4.6 are needed.
 
 ## Dependency audit
 
-Both formulations of Theorem 1.1 and both branches have no open dependencies.
-The table counts distinct admissions reached from selected proofs after
-`import EvenForest`. The labels in the manuscript ledger identify citations even
-when the result has since been proved in Lean. Of the 18 cited inputs, 16 have
-proofs, including the odd case of FKLV and both of its auxiliary lemmas.
-The only dependent statement is `cycleSmallValues`, which evaluates
-`cycleFormula` at the four listed host and cycle orders.
+The full build includes every proof module. The table gives the number of
+admitted internal and external dependencies reached by the indicated declarations.
+The checked comparison statements [`classification_expanded`](EvenForest/Main.lean#L66) and [`classification_maximum`](EvenForest/Main.lean#L84) expose the arithmetic and the maximum-avoiding convention directly.
 
-| Result | Open internal | External |
+| Result | Internal admissions | External admissions |
 |---|---:|---:|
-| **E** [`cycleFormula`](EvenForest/Inputs.lean#L11) | 0 | 1 |
-| **D** [`cycleSmallValues`](EvenForest/Inputs.lean#L15) | 0 | 1 |
-| **E** [`suzukiForest`](EvenForest/Inputs.lean#L27) | 0 | 1 |
+| **C** [`cycleFormula`](EvenForest/Inputs.lean#L13) | 0 | 0 |
+| **C** [`cycleSmallValues`](EvenForest/Inputs.lean#L18) | 0 | 0 |
+| **C** [`suzukiForest`](EvenForest/Inputs.lean#L31) | 0 | 0 |
 | **C** [`fklvStability`](EvenForest/Stability.lean#L144) | 0 | 0 |
 | **C** [`stableBase`](EvenForest/Stability.lean#L79) | 0 | 0 |
 | **C** [`stableDescent`](EvenForest/Stability.lean#L112) | 0 | 0 |
@@ -222,7 +214,13 @@ For (3.2), `thinToRainbow` repeatedly removes an edge while preserving
 the partition inequalities. Two indispensable edges of one color would force
 incompatible tight partitions by `uncrossPartitions`. The resulting rainbow graph
 has a spanning forest by `spanningParts`. Neither this proof nor the spanning
-criterion uses `suzukiForest`. The direct arguments for `fklvDense` and
+criterion uses `suzukiForest`. The converse link is proved in
+[`suzukiForest`](EvenForest/Inputs.lean#L31). Deleting the crossing colors of a tight partition
+leaves each class connected by its internal representative. Conversely, deleting
+any color set removes every color crossing the resulting component partition.
+The two inequalities give the exact defect, including the empty host.
+
+The direct arguments for `fklvDense` and
 `fklvLift` live in [Bounds](EvenForest/Bounds.lean).
 The [FKSS proof](EvenForest/FKSS/Bound.lean) counts edges after removing
 the colors of an `(m-1)`-matching. The strict hypothesis `2*m < n` supplies
@@ -239,6 +237,16 @@ lemma. [Bounds](EvenForest/Bounds.lean) proves Kopylov’s bound by saturation a
 disintegration, then derives Woodall and Faudree–Schelp. The small cases for cycles use direct partition and circumference bounds,
 so the main theorem no longer requires the general `cycleFormula`.
 Both three-clique cases use a common rainbow path construction.
+
+[CycleGroups](EvenForest/CycleGroups.lean#L160) gives the lower bound by grouping vertices.
+[CycleUpper](EvenForest/CycleUpper.lean#L209) proves the upper bound by induction on
+the host order. It uses a separate triangle case and splits larger cycle lengths into
+short and long host ranges. The [bridge argument](EvenForest/CycleBridge.lean#L184)
+controls the colors lost when restoring deleted vertices. The two bounds give
+[`exactValue`](EvenForest/CycleUpper.lean#L228), and [division with remainder](EvenForest/CycleGroups.lean#L186)
+recovers the stated formula. The forcing threshold in
+[Montellano-Ballesteros and Neumann-Lara](https://doi.org/10.1007/s00373-005-0619-y)
+is one more than the maximum-avoiding value used here.
 
 ### Odd FKLV stability
 
@@ -258,10 +266,10 @@ clique alternative, and `stableDense` handles the bipartite alternative.
 
 ### Reproducing the checks
 
-`lake build EvenForest.Main` builds the proof alone. The full project also
-includes [Inputs](EvenForest/Inputs.lean), the only file containing admissions.
-`lake env lean Check.lean` checks the transitive axiom lists of the main
-results and selected inputs against an explicit allowlist. The ledger was
-compiled using `#print axioms` for every named theorem and definition.
-The public entry point remains `import EvenForest`. The original
-`cycleSmallValues` declaration now lives with its citation in `EvenForest.Inputs`.
+Run `lake build`, `lake env lean Check.lean` and
+`lake env leanchecker --fresh -v EvenForest` in a clean checkout.
+[Check.lean](Check.lean) imports `EvenForest`, confirms each project module
+is present and checks every declaration against the transitive axiom
+allowlist. The permitted names are `propext`, `Classical.choice` and
+`Quot.sound`. The [verification details](THEOREM.md#scope-and-evidence)
+give the exact commit and results.
