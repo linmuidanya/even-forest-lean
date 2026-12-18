@@ -1,4 +1,4 @@
-import EvenForest.LongPath
+import EvenForest.Positions
 
 namespace EvenForest
 open Classical

@@ -103,13 +103,195 @@ def disjointChoice (c : Coloring n) (S : VSet n) (e f : Edge n) :=
   endsIn (outside S) e ∧ meets S f ∧ meets (outside S) f ∧
     apart (incident e) (incident f) ∧ c e ≠ c f
 
+theorem outsideAvoidPair (hs : card S+4 ≤ n) (x y : Fin n) :
+    ∃ e, endsIn (outside S) e ∧ ¬ incident e x ∧ ¬ incident e y := by
+  let T : VSet n := fun v => v = x ∨ v = y ∨ S v
+  have ht : card T ≤ card S+2 := by
+    exact lenSubset (distinctVertices T) (r := x::y::vertices S) (fun v hv => by
+      simp only [List.mem_cons,vertexMem];exact vertexMem.mp hv)
+  obtain ⟨e,h⟩ := outsidePair (S := T) (by omega)
+  refine ⟨e,?_,?_,?_⟩
+  all_goals unfold endsIn outside T at h
+  · exact ⟨fun h1 => h.1 (Or.inr (Or.inr h1)),fun h2 => h.2 (Or.inr (Or.inr h2))⟩
+  · unfold incident;grind
+  · unfold incident;grind
+
+theorem crossingEnds {f : Edge n} (hi : meets S f) (ho : meets (outside S) f) :
+    ∃ x y, ¬ S x ∧ S y ∧ f ∈ edgeBetween x y := by
+  have h := f.property
+  unfold meets outside at ho
+  unfold meets at hi
+  by_cases hx : S f.val.1
+  · exact ⟨f.val.2,f.val.1,ho.resolve_left (by exact fun hn => hn hx),hx,
+      by simp [edgeBetween,h,show ¬ f.val.2.val < f.val.1.val by omega]⟩
+  exact ⟨f.val.1,f.val.2,hx,hi.resolve_left hx,by simp [edgeBetween,h]⟩
+
+theorem outsideCrossApart {e f : Edge n} {x y : Fin n} (he : endsIn (outside S) e)
+    (hx : ¬ incident e x) (hy : S y) (hf : f ∈ edgeBetween x y) :
+    apart (incident e) (incident f) := by
+  intro z hz h
+  rcases (pairEnds hf).2.2 z h with rfl|rfl
+  · exact hx hz
+  rcases hz with rfl|rfl
+  · exact he.1 hy
+  exact he.2 hy
+
+theorem crossingOffPair {z : Fin n} (hs : card S+4 ≤ n) (hz : S z)
+    (e : Edge n) (he : endsIn (outside S) e) :
+    ∃ f, meets S f ∧ meets (outside S) f ∧ apart (incident e) (incident f) := by
+  obtain ⟨a,ha,h1,h2⟩ := outsideAvoidPair hs e.val.1 e.val.2
+  have hne : a.val.1 ≠ z := fun eq => ha.1 (eq ▸ hz)
+  obtain ⟨f,hf⟩ := pairExists hne
+  have hf' : f ∈ edgeBetween a.val.1 z := by simp [hf]
+  have hx : ¬ incident e a.val.1 := by unfold incident at *;grind
+  have ho : ¬ S a.val.1 := ha.1
+  have ht := pairVertices hf'
+  refine ⟨f,?_,?_,outsideCrossApart he hx hz hf'⟩
+  · unfold meets;grind
+  unfold meets outside;grind
+
 theorem chooseOutside (hs : early m n) (hq : K m < UsesColors c) (hS : card S = 2*m-3) :
-    ∃ e f, disjointChoice c S e f := by sorry
+    ∃ e f, disjointChoice c S e f := by
+  have ⟨hm,hn,_⟩ := hostRange hs
+  have ht : card S+4 ≤ n := by omega
+  obtain ⟨z,hz⟩ := cardPos (S := S) (by omega)
+  obtain ⟨e,he⟩ := outsidePair (S := S) (by omega)
+  obtain ⟨f,hf,hf',_⟩ := crossingOffPair ht hz e he
+  apply Classical.byContradiction
+  intro h
+  have heq : ∀ u v, endsIn (outside S) u → meets S v → meets (outside S) v →
+      apart (incident u) (incident v) → c u = c v := by
+    intro u v hu hv hv' ha
+    exact Classical.byContradiction (fun hne => h ⟨u,v,hu,hv,hv',ha,hne⟩)
+  have hc : ∀ g, meets S g → meets (outside S) g → c g = c f := by
+    intro g hg hg'
+    obtain ⟨x,y,_,hy,hxy⟩ := crossingEnds hf hf'
+    obtain ⟨u,v,_,hv,huv⟩ := crossingEnds hg hg'
+    obtain ⟨a,ha,hx,hu⟩ := outsideAvoidPair ht x u
+    have h1 := heq a f ha hf hf' (outsideCrossApart ha hx hy hxy)
+    have h2 := heq a g ha hg hg' (outsideCrossApart ha hu hv huv)
+    exact h2.symm.trans h1
+  have hu : UsesColors c ≤ size (endsIn S)+1 := by
+    have hle := lenSubset (distinctErase ((completeEdges n).map c))
+      (r := c f :: (edges (endsIn S)).map c) (by
+        intro i hi
+        obtain ⟨g,_,rfl⟩ := List.mem_map.mp (List.mem_eraseDups.mp hi)
+        by_cases hg : endsIn S g
+        · exact List.mem_cons_of_mem _ (List.mem_map.mpr ⟨g,(memEdges g).mpr hg,rfl⟩)
+        apply List.mem_cons.mpr
+        left
+        by_cases hi : meets S g
+        · exact hc g hi (by unfold endsIn at hg;unfold meets outside;grind)
+        have ho : endsIn (outside S) g := by unfold meets at hi;unfold endsIn outside;grind
+        obtain ⟨a,ha,ha',hd⟩ := crossingOffPair ht hz g ho
+        exact (heq g a ho ha ha' hd).trans (hc a ha ha'))
+    rw [List.length_cons,List.length_map] at hle
+    exact hle
+  rw [cliqueCount,hS] at hu
+  unfold K at hq
+  omega
+
+theorem denseDegreeSum {x y : Fin n} (hx : S x) (hy : S y) (hne : x ≠ y)
+    (hs : 3 ≤ card S) (hm : missing G S ≤ card S-3) :
+    card S ≤ degreeIn G S x + degreeIn G S y := by
+  let T := without (without S x) y
+  have h1 : card (without S x) < card S :=
+    cardStrict (fun _ h => h.1) hx (fun h => h.2 rfl)
+  have h2 : card T < card (without S x) :=
+    cardStrict (fun _ h => h.1) (x := y) ⟨hy,hne.symm⟩ (fun h => h.2 rfl)
+  have h3 : card T ≤ card S-2 := by omega
+  have h4 : chooseTwo (card T) ≤ chooseTwo (card S-2) :=
+    Nat.div_le_div_right (Nat.mul_le_mul h3 (Nat.sub_le_sub_right h3 1))
+  let H := induced G S
+  let X : Graph n := fun e => H e ∧ incident e x
+  let Y : Graph n := fun e => H e ∧ incident e y
+  have hx' : size X ≤ degreeIn G S x := incidentBound H x
+  have hy' : size Y ≤ degreeIn G S y := incidentBound H y
+  have hc : countIn G S ≤ size X + size Y + chooseTwo (card T) := by
+    have h := lenSubset (edgeListNodup H) (r := (edges X ++ edges Y) ++ edges (endsIn T))
+      (by
+        intro e he
+        have hE := (memEdges e).mp he
+        simp only [List.mem_append,memEdges]
+        by_cases h : incident e x
+        · exact Or.inl (Or.inl ⟨hE,h⟩)
+        by_cases h' : incident e y
+        · exact Or.inl (Or.inr ⟨hE,h'⟩)
+        have hT : endsIn S e := hE.2
+        unfold incident at h h'
+        right
+        unfold endsIn T without
+        unfold endsIn at hT
+        grind)
+    rw [List.length_append,List.length_append] at h
+    rw [← cliqueCount T]
+    exact h
+  have he : chooseTwo (card S) = chooseTwo (card S-2)+(card S-2)+(card S-1) := by
+    conv => lhs;rw [show card S = (card S-2)+1+1 by omega,nextChoose,nextChoose]
+    omega
+  unfold missing at hm
+  omega
+
+theorem denseHamilton (hs : 3 ≤ card S) (hm : missing G S ≤ card S-3) :
+    hasCycle G S (card S) :=
+  ore hs (fun _ _ hx hy hne _ => denseDegreeSum hx hy hne hs hm)
+
+theorem restoreDistinct {e f : Edge n} (hr : rainbow c G) (hne : c e ≠ c f) :
+    ∃ R, rep c R ∧ R e ∧ R f ∧ subgraph (discard c G [c e,c f]) R := by
+  let H : Graph n := fun g => g = e ∨ g = f ∨ discard c G [c e,c f] g
+  have hh : rainbow c H := by
+    apply rainbowOf
+    intro a b ha hb he
+    have hi := fun (ga : G a) (gb : G b) => repInject hr ga gb he
+    simp only [H,discard,List.mem_cons] at ha hb
+    grind
+  obtain ⟨R,hR,hs⟩ := extendRainbow hh
+  exact ⟨R,hR,hs e (Or.inl rfl),hs f (Or.inr (Or.inl rfl)),
+    fun _ h => hs _ (Or.inr (Or.inr h))⟩
 
 theorem openHamilton (hm : 7 ≤ m) (hS : card S = 2*m-3)
     {e f : Edge n} (he : disjointChoice c S e f) (hr : rainbow c G)
     (hd : missing (discard c G [c e,c f]) S ≤ 2*m-6) :
-    HasRainbowCopy c (D m) := by sorry
+    HasRainbowCopy c (D m) := by
+  obtain ⟨ho,hf,hf',ha,hne⟩ := he
+  obtain ⟨x,y,hx,hy,hxy⟩ := crossingEnds hf hf'
+  obtain ⟨R,hR,hE,hF,hsub⟩ := restoreDistinct hr hne
+  obtain ⟨P,hp,hl⟩ := denseHamilton (G := discard c G [c e,c f]) (S := S) (by omega) (by omega)
+  have hmem : y ∈ P := by
+    apply Classical.byContradiction
+    intro h
+    have hh := cardStrict hp.2.2.1 hy h
+    rw [cardList hp.2.1,hl] at hh
+    omega
+  have hc : cycleOn R (allV n) P :=
+    ⟨hp.1,hp.2.1,fun _ _ => trivial,fun g hg => hsub g (hp.2.2.2 g hg)⟩
+  obtain ⟨Q,hq,hperm,hh⟩ := cycleStart hc hmem
+  have hi : inside (verts Q) S := fun _ h => hp.2.2.1 _ (hperm.mem_iff.mpr h)
+  have hpath := pathPrepend hq hh (y := x) ⟨f,hxy,hF⟩ trivial (fun h => hx (hi _ h))
+  have hout : ∀ v, incident e v → v ∉ x::Q := by
+    intro v hv h
+    rcases List.mem_cons.mp h with rfl|h
+    · exact ha _ hv (pairEnds hxy).1
+    rcases hv with rfl|rfl
+    · exact ho.1 (hi _ h)
+    exact ho.2 (hi _ h)
+  have hne' : e.val.1 ≠ e.val.2 := by have := e.property;omega
+  have hE' : pathEdges [e.val.1,e.val.2] = [e] := by simp [pathEdges,edgeBetween,e.property]
+  apply repCopy hR
+  refine ⟨[x::Q,[e.val.1,e.val.2]],⟨?_,?_⟩,?_⟩
+  · have := hperm.length_eq
+    simp [D];omega
+  · simp only [List.flatten_cons,List.flatten_nil,List.append_nil]
+    apply List.nodup_append.mpr
+    refine ⟨hpath.2.1,by simp [hne'],?_⟩
+    intro v hv w hw heq
+    subst w
+    simp at hw
+    exact hout _ hw hv
+  intro g hg
+  simp only [onEdges,List.flatMap_cons,List.flatMap_nil,List.append_nil,List.mem_append,
+    hE',List.mem_singleton] at hg
+  exact hg.elim (hpath.2.2.2 _) (fun eq => eq ▸ hE)
 
 -- Lines 1680–1827. The graph consists of the chosen internal edges only.
 structure LargestPart (c : Coloring n) (G : Graph n) (T : Parts n) (B : VSet n) : Prop where
@@ -226,8 +408,163 @@ theorem longCycleGivesD (hm : 3 ≤ m) (hn : 2*m < n) (hr : rep c G)
     hE,List.mem_singleton] at hf
   exact hf.elim (ht.2.2.2 _) Or.inl
 
+theorem countAllEdges (G : Graph n) : countIn G (allV n) = size G := by
+  have he : induced G (allV n) = G := by
+    apply funext
+    intro e
+    simp [induced,endsIn,allV]
+  rw [countIn,he]
+
+theorem pathVertexConnected (hp : pathOn G (allV n) P) : connected G (verts P) := by
+  have hh := List.head?_eq_some_head hp.1
+  obtain ⟨T,ht,hx⟩ := componentAt G (S := verts P) (List.mem_of_head? hh)
+  have he : T = verts P := by
+    apply funext
+    intro y
+    apply propext
+    refine ⟨ht.1 _,fun hy => ?_⟩
+    obtain ⟨U,V,h⟩ := List.mem_iff_append.mp hy
+    have he' : P = (U ++ [y]) ++ V := by simp [h]
+    have hne : U ++ [y] ≠ [] := by simp
+    have h1 := List.head?_eq_some_head hne
+    have h2 : (U ++ [y]).head? = P.head? := by
+      rw [he',List.head?_append (l := U++[y]),h1];rfl
+    have hs : pathOn G (verts P) (U ++ [y]) := by
+      rw [he'] at hp ⊢
+      exact ⟨hne,(List.nodup_append.mp hp.2.1).1,fun _ hu =>
+        List.mem_append.mpr (Or.inl hu),(linkSplit (P := U++[y]) (G := G) hp.2.2.2).1⟩
+    exact pathPropagate hs (h2.trans hh) (by simp) hx
+      (fun i j hi _ hj => ht.2.2 i j hi hj)
+  rw [← he]
+  exact ht.2.1
+
+theorem cycleVertexTwoConnected (hp : cycleOn G (allV n) P) :
+    twoConnected G (verts P) := by
+  refine ⟨by rw [cardList hp.2.1];exact hp.1,pathVertexConnected (openCycle hp).1,?_⟩
+  intro x hx
+  obtain ⟨Q,hq,hperm,hh⟩ := cycleStart hp hx
+  obtain ⟨t,rfl⟩ := List.head?_eq_some_iff.mp hh
+  obtain ⟨hne,hd⟩ := List.nodup_cons.mp hq.2.1
+  have hlen := hperm.length_eq
+  have ht : t ≠ [] := by
+    have := hp.1
+    intro h
+    rw [h,List.length_cons,List.length_nil] at hlen
+    omega
+  have he : without (verts P) x = verts t := by
+    apply funext
+    intro y
+    apply propext
+    simp only [without,verts,hperm.mem_iff,List.mem_cons]
+    grind
+  rw [he]
+  exact pathVertexConnected ⟨ht,hd,fun _ _ => trivial,
+    (linkSplit (G := G) (P := [x]) hq.2.2.2).2⟩
+
+theorem cycleBlockExists (hp : longestCycle G (allV n) P) : ∃ B, cycleBlock G P B := by
+  obtain ⟨k,⟨B,hi,hb,rfl⟩,hmax⟩ := attain
+    (fun k => ∃ B, inside (verts P) B ∧ twoConnected G B ∧ card B = k) n
+    ⟨_,verts P,fun _ h => h,cycleVertexTwoConnected hp.1,rfl⟩ (by
+      rintro _ ⟨S,_,_,rfl⟩;exact cardLe S)
+  refine ⟨B,hp,⟨fun _ _ => trivial,hb,?_⟩,hi⟩
+  intro T hsub _ ht x hx
+  apply Classical.byContradiction
+  intro hn
+  have hu := hmax _ ⟨T,fun v h => hsub v (hi v h),ht,rfl⟩
+  exact Nat.not_le_of_gt (cardStrict hsub hx hn) hu
+
+theorem acyclicEndpointBound {x : Fin n} {t : WalkList n} (hp : longest G S (x::t))
+    (hno : ¬ ∃ P, cycleOn G (allV n) P) : degreeIn G S x ≤ 1 := by
+  have ht : inside (neighbors (induced G S) x) (verts (t.take 1)) := by
+    intro y hy
+    obtain ⟨e,he,hg,hS⟩ := hy
+    have ha : adj G y x := adjSym ⟨e,he,hg⟩
+    have hy' : S y := by
+      rcases (pairEnds he).2.1 with rfl|rfl
+      · exact hS.1
+      exact hS.2
+    have hmem : y ∈ x::t := by
+      apply Classical.byContradiction
+      intro h
+      have := hp.2 _ (pathPrepend hp.1 rfl ha hy' h)
+      simp only [List.length_cons] at this;omega
+    have hu := (List.mem_cons.mp hmem).resolve_left (adjNe ha)
+    cases t with
+    | nil => simp at hu
+    | cons w u =>
+      rcases List.mem_cons.mp hu with rfl|hu
+      · simp [verts]
+      obtain ⟨U,V,rfl⟩ := List.mem_iff_append.mp hu
+      let Q := x::w::(U ++ [y])
+      have hq : x::w::(U ++ y::V) = Q ++ V := by simp [Q]
+      rw [hq] at hp
+      have hh : linked G Q := (linkSplit (P := Q) (Q := V) (G := G) hp.1.2.2.2).1
+      have hr : Q.getLast? = some y := by
+        change ((x::w::U) ++ [y]).getLast? = some y
+        rw [List.getLast?_append];rfl
+      apply False.elim
+      apply hno
+      refine ⟨Q,⟨by simp [Q],(List.nodup_append.mp hp.1.2.1).1,fun _ _ => trivial,?_⟩⟩
+      exact linkJoin hh (Q := [x])
+        (by simp [linked,subgraph,pathGraph,onEdges,pathEdges]) hr rfl ha
+  have hh := cardMono ht
+  rw [cardList ((List.nodup_cons.mp hp.1.2.1).2.sublist (List.take_sublist _ _)),
+    List.length_take] at hh
+  exact Nat.le_trans hh (Nat.min_le_left _ _)
+
+theorem acyclicSizeBound (G : Graph n) (hno : ¬ ∃ P, cycleOn G (allV n) P) : size G ≤ n := by
+  let rec aux (d : Nat) (T : VSet n) (hd : card T ≤ d) : countIn G T ≤ card T := by
+    by_cases hpos : 0 < card T
+    · obtain ⟨v,hv⟩ := cardPos hpos
+      obtain ⟨P,hp⟩ := getLongest G hv
+      obtain ⟨x,t,rfl⟩ := List.exists_cons_of_ne_nil hp.1.1
+      have hx := hp.1.2.2.1 x (by simp [verts])
+      have hlt : card (without T x) < card T :=
+        cardStrict (fun _ h => h.1) hx (fun h => h.2 rfl)
+      have hi := aux (d-1) (without T x) (by omega)
+      let J : Graph n := fun e => induced G T e ∧ incident e x
+      have hu : size J ≤ 1 := Nat.le_trans (incidentBound (induced G T) x)
+        (acyclicEndpointBound hp hno)
+      have he : countIn G T = countIn G (without T x) + size J := by
+        apply splitSize (induced G T) (induced G (without T x)) J
+        · intro e;unfold J induced endsIn without incident;grind
+        intro e;unfold J induced endsIn without incident;grind
+      omega
+    have hn : ∀ x, ¬ T x := by
+      intro x hx
+      have hh : 1 ≤ card T := lenSubset (show [x].Nodup by simp)
+        (r := vertices T) (by intro y h;rw [List.mem_singleton] at h;subst y;exact vertexMem.mpr hx)
+      omega
+    have he : edges (induced G T) = [] :=
+      List.eq_nil_iff_forall_not_mem.mpr (fun e h => hn _ ((memEdges _).mp h).2.1)
+    simp [countIn,size,he]
+  termination_by d
+  have := aux n (allV n) (cardLe _)
+  rwa [countAllEdges,cardAll] at this
+
 theorem getBlock (hs : earlyAvoid c m) (hr : rep c G) (hg : connected G (allV n)) :
-    ∃ P B, cycleBlock G P B := by sorry
+    ∃ P B, cycleBlock G P B := by
+  have ⟨hm,_,_,_,hn⟩ := hostRange hs.1
+  have hn' := hs.1.2.1
+  have hq := hs.2.1
+  have hk := cliqueKLower (m := m) (n := n) (by omega) (by omega) (matchingSum m)
+    (by intro i hi;simp [(List.mem_replicate.mp hi).2])
+  unfold K at hk
+  have hgt : n < size G := by
+    rw [repSize hr]
+    have hh := twiceChoose (2*m-3)
+    have hmul := Nat.mul_le_mul_left (2*m-3) (show 5 ≤ 2*m-3 by omega)
+    omega
+  have hex : ∃ p, cycleOn G (allV n) p := by
+    apply Classical.byContradiction
+    intro h
+    exact Nat.not_le_of_gt hgt (acyclicSizeBound G h)
+  obtain ⟨Q,hq'⟩ := hex
+  obtain ⟨k,⟨P,hp,rfl⟩,hmax⟩ := attain
+    (fun k => ∃ P, cycleOn G (allV n) P ∧ P.length = k) n ⟨_,Q,hq',rfl⟩ (by
+      rintro _ ⟨Q,hQ,rfl⟩;rw [← cardList hQ.2.1];exact cardLe _)
+  have _ := hg
+  exact ⟨P,cycleBlockExists ⟨hp,fun R hR => hmax _ ⟨R,hR,rfl⟩⟩⟩
 
 -- Equation (4.4) and lines 1847–1864.
 structure EarlyBlock (c : Coloring n) (m : Nat) (G : Graph n) (P : WalkList n)
@@ -237,9 +574,117 @@ structure EarlyBlock (c : Coloring n) (m : Nat) (G : Graph n) (P : WalkList n)
   conn : connected G (allV n)
   longest : cycleBlock G P B
 
+theorem countTouchingComponents {k : Nat} (G : Graph n) (B : VSet n)
+    (hcomp : ∀ S, component G (outside B) S → size (fun e => G e ∧ meets S e) ≤ k * card S) :
+    size G ≤ countIn G B + k * (n-card B) := by
+  let J := fun (T : VSet n) (e : Edge n) => G e ∧ meets T e
+  let rec aux (d : Nat) (T : VSet n) (hd : card T ≤ d) (hi : inside T (outside B))
+      (hc : ∀ x y, T x → outside B y → adj G x y → T y) :
+      size (J T) ≤ k*card T := by
+    by_cases hpos : 0 < card T
+    · obtain ⟨x,hx⟩ := cardPos hpos
+      obtain ⟨U,hu,hux⟩ := componentAt G (hi x hx)
+      have hsub : inside U T :=
+        propagate hu.2.1 hux hx (fun i j hit _ hj => hc i j hit (hu.1 j hj))
+      let V := diffV T U
+      have hv : inside V T := fun _ h => h.1
+      have hv' : inside V (outside B) := fun _ h => hi _ h.1
+      have hlt : card V < card T := cardStrict hv hx (fun h => h.2 hux)
+      have hcl : ∀ i j, V i → outside B j → adj G i j → V j := by
+        intro i j hiv hj ha
+        exact ⟨hc i j hiv.1 hj ha,fun hj' => hiv.2 (hu.2.2 _ _ hj' (hv' _ hiv) (adjSym ha))⟩
+      have hsum := disjointCard (show apart U V from fun _ hu hv => hv.2 hu) hsub hv
+      have hle : size (J T) ≤ size (J U) + size (J V) := by
+        have h := lenSubset (edgeListNodup (J T)) (r := edges (J U) ++ edges (J V)) (by
+          intro e he
+          simp only [memEdges,List.mem_append,J,meets,V,diffV] at he ⊢
+          grind)
+        rw [List.length_append] at h
+        exact h
+      have h1 : size (J U) ≤ k*card U := hcomp U hu
+      have h2 := aux (d-1) V (by omega) hv' hcl
+      have h3 := Nat.mul_le_mul_left k hsum
+      rw [Nat.mul_add] at h3
+      omega
+    have hn : ∀ x, ¬ T x := by
+      intro x hx
+      have hh : 1 ≤ card T := lenSubset (show [x].Nodup by simp)
+        (r := vertices T) (by intro y h;rw [List.mem_singleton] at h;subst y;exact vertexMem.mpr hx)
+      omega
+    have he : edges (J T) = [] := by
+      apply List.eq_nil_iff_forall_not_mem.mpr
+      intro e h
+      exact ((memEdges _).mp h).2.elim (hn _) (hn _)
+    simp [size,he]
+  termination_by d
+  have h := aux (card (outside B)) (outside B) (Nat.le_refl _) (fun _ h => h)
+    (fun _ _ _ h _ => h)
+  have hs : size G = countIn G B + size (J (outside B)) := by
+    apply splitSize G (induced G B) (J (outside B))
+    · intro e
+      unfold induced endsIn J meets outside
+      grind
+    intro e
+    unfold induced endsIn J meets outside
+    grind
+  rw [show n-card B = card (outside B) by have := cardOutside B;omega]
+  omega
+
+theorem outsideComponentBound (hg : connected G (allV n)) (hb : cycleBlock G P B)
+    (hs : component G (outside B) S) (hf : ¬ hasPath G (allV n) (2*m)) :
+    size (fun e => G e ∧ meets S e) ≤ (2*m-1-P.length) * card S := by
+  obtain ⟨v,paths,hv,ht,_,he⟩ := outsideSearch hg hb hs hf
+  obtain ⟨w,_,_,hw⟩ := blockAttachment hg hb.2.1 hs
+  have hvw : v = w := by
+    obtain ⟨x,hx⟩ := hs.2.1.1
+    obtain ⟨hp,hh,hl,_⟩ := ht.2.2.1 x (Or.inl hx)
+    apply Classical.byContradiction
+    intro hn
+    have h : x = v := by
+      apply pathPropagate hp hh hl (T := fun z => z = v) rfl
+      rintro i j rfl _ hj ha
+      exact hj.elim (fun h => False.elim (hn (hw _ _ hv h ha))) id
+    exact hs.1 _ hx (h ▸ hv)
+  subst w
+  have aux (x y : Fin n) (hx : S x) (ha : adj G x y) : S y ∨ y = v := by
+    by_cases hy : B y
+    · exact Or.inr (hw y x hy hx (adjSym ha))
+    exact Or.inl (hs.2.2 _ _ hx hy ha)
+  apply Nat.le_trans _ he
+  have hle := lenSubset (edgeListNodup (fun e => G e ∧ meets S e))
+    (r := edges (induced G (fun x => S x ∨ x = v))) (by
+      intro e h
+      obtain ⟨hg',hh⟩ := (memEdges _).mp h
+      apply (memEdges _).mpr
+      refine ⟨hg',?_⟩
+      rcases hh with h|h
+      · exact ⟨Or.inl h,aux _ _ h (edgeAdj hg')⟩
+      exact ⟨aux _ _ h (adjSym (edgeAdj hg')),Or.inl h⟩)
+  exact hle
+
 theorem longestBlock (hb : EarlyBlock c m G P B) :
     P.length ≤ 2*m-3 ∧ 2*UsesColors c ≤ P.length*(n-1) ∧
-    UsesColors c - countIn G B ≤ (2*m-3-P.length+2)*(n-card B) := by sorry
+    UsesColors c - countIn G B ≤ (2*m-3-P.length+2)*(n-card B) := by
+  have hm := hb.avoid.1.1
+  have hn := hb.avoid.1.2.1
+  have hr := hb.repr
+  have hf := hb.avoid.2.2
+  have hu : P.length ≤ 2*m-3 := by
+    apply Classical.byContradiction
+    intro h
+    exact hf (longCycleGivesD hm hn hr hb.longest.1.1 (by omega))
+  have he := egCycle hb.longest.1
+  rw [cardAll,countAllEdges,repSize hr] at he
+  refine ⟨hu,he,?_⟩
+  have hno : ¬ hasPath G (allV n) (2*m) := by
+    intro h
+    apply hf
+    apply rainbowContain (F := [2*m]) _ (repCopy hr (copyPath h))
+    exact (sandwich (by simp [allEven,D];omega) (m := m) (by simp [D];omega)).2
+  have ht := countTouchingComponents G B (fun _ hs =>
+    outsideComponentBound hb.conn hb.longest hs hno)
+  rw [repSize hr,show 2*m-1-P.length = 2*m-3-P.length+2 by omega] at ht
+  omega
 
 theorem circumferenceLower (hb : EarlyBlock c m G P B) :
     3*(2*m-3) < 4*P.length ∧ 4*(2*m-3-P.length) < 2*m-3 := by
@@ -284,8 +729,86 @@ theorem largerBlockGap (hs : early m n) {l : Nat} (hl : 4*l ≤ 2*m-3) :
   rw [he]
   exact Int.add_nonneg (by omega) (Int.mul_nonneg (by omega) (by omega))
 
+theorem blockCliqueBound {b p : Nat} (hs : early m n) (hb : b ≤ n)
+    (hp : p < b) (hu : p ≤ 2*m-3) (hl : 4*(2*m-3-p) ≤ 2*m-3) :
+    h b (p+1) 2 + (2*m-3-p+2)*(n-b) ≤ chooseTwo (2*m-3) := by
+  have hm := (hostRange hs).1
+  have hg := largerBlockGap hs hl
+  have twice (k : Nat) : 2*(chooseTwo k : Int) = (k : Int)*k-k := by
+    have hh := twiceChoose k
+    rw [← Int.natCast_mul]
+    omega
+  have hpos : 0 ≤ 2*((2*m-3-p : Nat) : Int)*(b-(p : Int)-1) :=
+    Int.mul_nonneg (by omega) (by omega)
+  have he : 2*(chooseTwo (2*m-3) : Int) -
+      2*((h b (p+1) 2 + (2*m-3-p+2)*(n-b) : Nat) : Int) =
+      twiceBlockGap m n (2*m-3-p) + 2*((2*m-3-p : Nat) : Int)*(b-(p : Int)-1) := by
+    unfold twiceBlockGap h
+    simp only [Int.natCast_add,Int.natCast_mul,Int.mul_add,twice]
+    rw [Int.natCast_sub hb,Int.natCast_sub hu,Int.natCast_sub (show 3 ≤ 2*m by omega),
+      Int.natCast_sub (show 2 ≤ p+1 by omega),Int.natCast_sub (show p+1 ≤ b+2 by omega)]
+    simp only [Int.natCast_add,Int.natCast_mul]
+    grind
+  omega
+
+theorem hLinearIdentity {b k z : Nat} (hb : k ≤ b) (hz : 2*z ≤ k) :
+    h b k z + chooseTwo (z+1) = z*b + chooseTwo (k-2*z) := by
+  have ha := twiceChoose (k-z)
+  have hc := twiceChoose (z+1)
+  have hd := twiceChoose (k-2*z)
+  let r := k-2*z
+  let t := b-k
+  unfold h
+  rw [show k-z = z+r by omega] at ha ⊢
+  rw [show b+z-k = t+z by omega,show b = 2*z+r+t by omega]
+  change 2*chooseTwo r+r = r*r at hd
+  change chooseTwo (z+r)+z*(t+z)+chooseTwo (z+1) = z*(2*z+r+t)+chooseTwo r
+  grind
+
+theorem hLinearMono {b z w : Nat} (hz : z ≤ w) (hw : w ≤ b) :
+    z*b + chooseTwo (w+1) ≤ w*b + chooseTwo (z+1) := by
+  induction w with
+  | zero => have : z = 0 := by omega
+            subst z
+            exact Nat.le_refl _
+  | succ w ih =>
+    by_cases he : z = w+1
+    · subst z; exact Nat.le_refl _
+    have := ih (by omega) (by omega)
+    rw [nextChoose (w+1),Nat.succ_mul]
+    omega
+
+theorem blockLinearBound {b p : Nat} (hs : early m n) (hb : b ≤ n)
+    (hp : p < b) (hu : p ≤ 2*m-3) (hl : 4*(2*m-3-p) ≤ 2*m-3) :
+    h b (p+1) (p/2) + (2*m-3-p+2)*(n-b) ≤ L m n := by
+  have hm := (hostRange hs).1
+  have hl' := linearIdentity (m := m) (n := n) (by omega) (Nat.le_of_lt hs.2.1)
+  have hh := hLinearIdentity (b := b) (k := p+1) (z := p/2) hp (by omega)
+  have ht := hLinearMono (b := b) (z := p/2) (w := m-2) (by omega) (by omega)
+  rw [show m-2+1 = m-1 by omega] at ht
+  have he : chooseTwo (p+1-2*(p/2)) ≤ 1 := by
+    have : p+1-2*(p/2) = 1 ∨ p+1-2*(p/2) = 2 := by omega
+    rcases this with h|h <;> rw [h] <;> decide
+  have ho := Nat.mul_le_mul_right (n-b) (show 2*m-3-p+2 ≤ m-2 by omega)
+  have ha : (m-2)*b+(m-2)*(n-b) = (m-2)*n := by
+    rw [← Nat.mul_add,show b+(n-b) = n by omega]
+  omega
+
 theorem largerBlock (hb : EarlyBlock c m G P B) (hl : P.length < card B) :
-    UsesColors c ≤ chooseTwo (2*m-3) ∨ UsesColors c ≤ L m n := by sorry
+    UsesColors c ≤ chooseTwo (2*m-3) ∨ UsesColors c ≤ L m n := by
+  have hs := hb.avoid.1
+  have hm := (hostRange hs).1
+  obtain ⟨hu,_,ho⟩ := longestBlock hb
+  have ht := (circumferenceLower hb).2
+  have hc : circBelow G B (P.length+1) := by
+    intro Q hq
+    exact Nat.lt_succ_of_le (hb.longest.1.2 Q
+      ⟨hq.1,hq.2.1,fun _ _ => trivial,hq.2.2.2⟩)
+  have hk := kopylovCycle (k := P.length+1) hb.longest.2.1.2.1 hl (by omega) hc
+  rw [Nat.add_sub_cancel] at hk
+  have h1 := blockCliqueBound hs (cardLe B) hl hu (Nat.le_of_lt ht)
+  have h2 := blockLinearBound hs (cardLe B) hl hu (Nat.le_of_lt ht)
+  omega
 
 def twiceBlockExcess (m n l : Nat) : Int :=
   2*((l : Int)+2)*(n-(2 : Int)*m+3+l) - l*(4*(m : Int)-7-l)
@@ -346,7 +869,36 @@ theorem shortBlockGap (hs : early m n) {l : Nat} (h1 : 1 ≤ l) (h2 : 4*l ≤ 2*
 
 theorem fullBlock (hb : EarlyBlock c m G P B) (he : card B = P.length)
     (hl : P.length = 2*m-3) :
-    missing G B ≤ 2*(n-(2*m-3))-2 ∧ HasRainbowCopy c (D m) := by sorry
+    missing G B ≤ 2*(n-(2*m-3))-2 ∧ HasRainbowCopy c (D m) := by
+  have hs := hb.avoid.1
+  have ⟨hm,hw,hu,ht,_⟩ := hostRange hs
+  have hq := earlyColors hb.avoid
+  have hb' := he.trans hl
+  have ho := (longestBlock hb).2.2
+  rw [hl,hb',Nat.sub_self,Nat.zero_add] at ho
+  have hd : missing G B ≤ 2*(n-(2*m-3))-2 := by
+    unfold missing
+    rw [hb']
+    omega
+  refine ⟨hd,?_⟩
+  obtain ⟨e,f,hf⟩ := chooseOutside hs (c := c) (by unfold K;omega) hb'
+  have hr := hb.repr
+  apply openHamilton hm hb' hf hr.1
+  obtain ⟨u,hgu,hcu⟩ := hr.2 e
+  obtain ⟨v,hgv,hcv⟩ := hr.2 f
+  have hle : countIn G B ≤ countIn (discard c G [c e,c f]) B + 2 := by
+    apply lenSubset (edgeListNodup (induced G B))
+      (r := u::v::edges (induced (discard c G [c e,c f]) B))
+    intro g hg
+    obtain ⟨hg',hB⟩ := (memEdges g).mp hg
+    by_cases h : c g = c e
+    · exact List.mem_cons.mpr (Or.inl (repInject hr.1 hg' hgu (h.trans hcu.symm)))
+    apply List.mem_cons_of_mem
+    by_cases h' : c g = c f
+    · exact List.mem_cons.mpr (Or.inl (repInject hr.1 hg' hgv (h'.trans hcv.symm)))
+    exact List.mem_cons_of_mem _ ((memEdges g).mpr ⟨⟨hg',by simp [h,h']⟩,hB⟩)
+  unfold missing at hd ⊢
+  omega
 
 theorem earlyD (hs : early m n) : antiRamsey n (D m) ≤ max (K m) (L m n) := by
   apply arBound.mpr
@@ -417,34 +969,14 @@ theorem nonspanningD (hm : 3 ≤ m) (hn : 2*m < n) :
       exact Nat.le_refl _
     exact stepD hm (by omega) (ih (by omega))
 
--- Theorem 4.1, including m = 1.
-theorem oneEdgeCase {F : List Nat} (hf : allEven F) (hs : F.sum = 2) (h2 : 2 ∈ F) :
-    F = matching 1 := by
-  have hl := sumLower (F := F) (k := 2) fun i h => (hf i h).1
-  have hpos := List.length_pos_of_mem h2
-  obtain ⟨a,rfl⟩ := List.length_eq_one_iff.mp (show F.length = 1 by omega)
-  simp at h2
-  subst a;rfl
-
 theorem isolatedForest {F : List Nat} (hf : allEven F) (hs : F.sum = 2*m) (h2 : 2 ∈ F)
     (hn : 2*m ≤ n) : antiRamsey n F = antiRamsey n (matching m) := by
-  have hl := sumLower (F := F) (k := 2) fun i h => (hf i h).1
-  have hp := List.length_pos_of_mem h2
-  by_cases he : m = 1
-  · subst m;rw [oneEdgeCase hf hs h2]
-  by_cases he' : m = 2
-  · subst m
-    have hh : 2 ≤ F.length := by
-      apply Classical.byContradiction
-      intro h
-      obtain ⟨a,rfl⟩ := List.length_eq_one_iff.mp (show F.length = 1 by omega)
-      simp at hs h2;omega
-    rw [onlyTwoEdges ⟨hh,hf⟩ hs];rfl
-  have hm : 3 ≤ m := by omega
+  by_cases hm : 3 ≤ m
+  case neg => rw [smallIsolated hf hs h2 (by omega)]
+  by_cases h : n = 2*m
+  · subst n;exact isolatedSpanning hf hs h2
   apply Nat.le_antisymm _ (monotoneAR (sandwich hf hs).1 (by omega))
   apply Nat.le_trans (monotoneAR (reserveEdge hf hs (by omega) h2) (by simp [D];omega))
-  by_cases h : n = 2*m
-  · subst n;exact spanningD hm
   rw [matchingNonspanning hm (by omega)]
   exact nonspanningD hm (by omega)
 

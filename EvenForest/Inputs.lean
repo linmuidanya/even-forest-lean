@@ -1,4 +1,4 @@
-import EvenForest.Prelim
+import EvenForest.Positions
 
 namespace EvenForest
 
@@ -53,7 +53,94 @@ theorem connectedPathBound (hc : connected G S) (hp : 4 ≤ p) (hb : p+1 ≤ car
 
 theorem ore (hs : 3 ≤ card S)
     (hd : ∀ x y, S x → S y → x ≠ y → ¬ adj G x y →
-      card S ≤ degreeIn G S x + degreeIn G S y) : hasCycle G S (card S) := by sorry
+      card S ≤ degreeIn G S x + degreeIn G S y) : hasCycle G S (card S) := by
+  let H := induced G S
+  have hin : ∀ u v, adj H u v → S v := by
+    rintro u v ⟨e,h,_,he⟩
+    rcases (pairEnds h).2.1 with rfl|rfl
+    · exact he.1
+    exact he.2
+  have had : ∀ u v, S u → S v → adj G u v → adj H u v := by
+    rintro u v hu hv ⟨e,h,he⟩
+    have := pairVertices h
+    exact ⟨e,h,he,by unfold endsIn;grind⟩
+  obtain ⟨z,hz⟩ := cardPos (S := S) (by omega)
+  obtain ⟨B,hb,hz'⟩ := componentAt H hz
+  have heq : B = S := by
+    apply funext
+    intro y
+    apply propext
+    refine ⟨hb.1 _,fun hy => ?_⟩
+    apply Classical.byContradiction
+    intro hn
+    have hne : z ≠ y := fun h => hn (h ▸ hz')
+    have hno : ¬ adj H z y := fun h => hn (hb.2.2 _ _ hz' hy h)
+    have hsum : card S ≤ deg H z + deg H y :=
+      hd z y hz hy hne (fun h => hno (had z y hz hy h))
+    have ha : apart (neighbors H z) (neighbors H y) := by
+      intro v hv hw
+      have hv' := hb.2.2 _ _ hz' (hin _ _ hv) hv
+      exact hn (hb.2.2 _ _ hv' hy (adjSym hw))
+    have h1 : inside (neighbors H z) (without S z) :=
+      fun _ h => ⟨hin _ _ h,(adjNe h).symm⟩
+    have h2 : inside (neighbors H y) (without S z) := by
+      intro v h
+      refine ⟨hin _ _ h,?_⟩
+      intro eq
+      subst v
+      exact hno (adjSym h)
+    have hle : deg H z + deg H y ≤ card (without S z) := disjointCard ha h1 h2
+    have hlt : card (without S z) < card S :=
+      cardStrict (fun _ h => h.1) hz (fun h => h.2 rfl)
+    omega
+  subst B
+  have hc : component H (allV n) S :=
+    ⟨fun _ _ => trivial,hb.2.1,fun _ _ _ _ h => hin _ _ h⟩
+  obtain ⟨P,hp⟩ := getLongest H hz
+  have hlen : 2 ≤ P.length := by
+    have ht : ∃ y, S y ∧ z ≠ y := by
+      apply Classical.byContradiction
+      intro h
+      have hu : card S ≤ 1 := lenSubset (distinctVertices S) (r := [z])
+        (fun v hv => List.mem_singleton.mpr (by
+          apply Classical.byContradiction
+          intro hn
+          exact h ⟨v,vertexMem.mp hv,Ne.symm hn⟩))
+      omega
+    obtain ⟨y,hy,hne⟩ := ht
+    obtain ⟨Q,hq,h1,h2⟩ := hb.2.1.2 _ _ hz hy
+    apply Nat.le_trans _ (hp.2 _ hq)
+    match Q with
+    | [] => simp at h1
+    | [v] => simp at h1 h2;grind
+    | v::u::t => simp
+  have hlen' : P.length ≤ card S := by
+    rw [← cardList hp.1.2.1]
+    exact cardMono hp.1.2.2.1
+  have hl := List.head?_eq_some_head hp.1.1
+  have hr := List.getLast?_eq_some_getLast hp.1.1
+  have hcycle : ∃ Q i j, longest H S Q ∧ P.Perm Q ∧ Q.head? = some i ∧
+      Q.getLast? = some j ∧ adj H j i := by
+    have hx := hp.1.2.2.1 _ (List.mem_of_head? hl)
+    have hy := hp.1.2.2.1 _ (List.mem_of_getLast? hr)
+    by_cases h : adj G (P.head hp.1.1) (P.getLast hp.1.1)
+    · exact ⟨P,_,_,hp,List.Perm.refl _,hl,hr,adjSym (had _ _ hx hy h)⟩
+    have hne : P.head hp.1.1 ≠ P.getLast hp.1.1 := by
+      intro he
+      rw [List.head?_eq_getElem?,he] at hl
+      rw [List.getLast?_eq_getElem?] at hr
+      have := indexUnique hp.1.2.1 hl hr
+      omega
+    exact closeLongest hc hp hl hr (Nat.le_trans hlen' (hd _ _ hx hy hne h))
+  obtain ⟨Q,i,j,hq,hperm,h1,h2,ha⟩ := hcycle
+  have hlq := longestSpans hb.2.1 hq h1 h2 ha
+  have hle := hperm.length_eq
+  refine ⟨Q,⟨by omega,hq.1.2.1,hq.1.2.2.1,?_⟩,by omega⟩
+  have hh : linked H (Q ++ Q.take 1) := by
+    rw [List.take_one,h1]
+    exact linkJoin hq.1.2.2.2 (Q := [i])
+      (by simp [linked,subgraph,pathGraph,onEdges,pathEdges]) h2 rfl ha
+  exact fun e he => (hh e he).1
 
 -- Appendix A, Hall's theorem for finite lists of choices.
 theorem hall (A : Fin r → VSet n)

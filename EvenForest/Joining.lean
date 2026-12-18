@@ -8,17 +8,6 @@ variable {n m : Nat}
 variable {G : Graph n} {P Q : WalkList n} {c : Coloring n} {B : VSet n}
     {e : Edge n} {x y z : Fin n}
 
-theorem divideMiddle (hl : P.length = 2*m-1) (hm : 3 ≤ m) :
-    ∃ U V z, P = U ++ z::V ∧ U.length = m-1 ∧ V.length = m-1 := by
-  have h := List.take_append_drop (m-1) P
-  have h1 : (P.take (m-1)).length = m-1 := by rw [List.length_take];omega
-  have h2 : (P.drop (m-1)).length = m := by rw [List.length_drop];omega
-  obtain ⟨z,V,he⟩ := List.exists_cons_of_ne_nil (l := P.drop (m-1))
-    (by intro h;rw [h] at h2;simp at h2;omega)
-  rw [he] at h h2
-  rw [List.length_cons] at h2
-  exact ⟨_,V,z,h.symm,h1,by omega⟩
-
 theorem middleHalf {U V : WalkList n} (hr : rep c G) (e : Edge n)
     (hp : pathOn G B (U ++ z::V)) (hu : U.length = m-1) (hv : V.length = m-1)
     (hm : 3 ≤ m) :

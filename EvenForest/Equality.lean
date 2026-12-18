@@ -89,8 +89,79 @@ theorem gapSelection {ps : List (WalkList n)} (hr : 2 ≤ r) (hu : card X = r)
     omega
   omega
 
+theorem joinGapPieces {P : WalkList n} {ps : List (WalkList n)} (f : Fin r → Fin n)
+    (hl : ps.length = r) (hd : (P::ps).flatten.Nodup)
+    (hp : ∀ T ∈ P::ps, pathOn G (outside X) T)
+    (hg : ∀ i, gap G X (P::ps) i.val (f i))
+    (hf : ∀ i j, f i = f j → i = j) :
+    ∃ Q, pathOn G (allV n) Q ∧ Q.head? = P.head? ∧
+      Q.length = (P::ps).flatten.length + r ∧
+      ∀ v ∈ Q, v ∈ (P::ps).flatten ∨ ∃ i, v = f i := by
+  induction r generalizing P ps with
+  | zero =>
+    obtain rfl := List.eq_nil_of_length_eq_zero hl
+    exact ⟨P,pathWiden (hp P (by simp)) (fun _ _ => trivial),rfl,by simp,
+      fun v hv => Or.inl (by simpa using hv)⟩
+  | succ k ih =>
+    have hP := hp P (by simp)
+    obtain ⟨R,ts,rfl⟩ := List.exists_cons_of_ne_nil (l := ps) (by intro h; simp [h] at hl)
+    have htail : ∀ T ∈ R::ts, pathOn G (outside X) T :=
+      fun T h => hp T (List.mem_cons_of_mem _ h)
+    have hdis := List.nodup_append.mp (show (P ++ (R::ts).flatten).Nodup from hd)
+    let g := fun i : Fin k => f i.succ
+    have hgap (i : Fin k) : gap G X (R::ts) i.val (g i) := by
+      obtain ⟨hx,U,V,u,v,h1,h2,hu,hv,h3,h4⟩ := hg i.succ
+      exact ⟨hx,U,V,u,v,h1,h2,hu,hv,h3,h4⟩
+    obtain ⟨Q,hQ,he,hq,hm⟩ := ih g (by simpa using hl) hdis.2.1 htail hgap
+      (fun i j hij => Fin.succ_inj.mp (hf _ _ hij))
+    obtain ⟨hx,U,V,u,v,h1,h2,hu,hv,h3,h4⟩ := hg 0
+    change some P = some U at h1
+    change some R = some V at h2
+    obtain rfl := Option.some.inj h1
+    obtain rfl := Option.some.inj h2
+    have hn : f 0 ∉ Q := by
+      intro h
+      rcases hm _ h with h | ⟨i,hi⟩
+      · obtain ⟨T,ht,ht'⟩ := List.mem_flatten.mp h
+        exact (htail _ ht).2.2.1 _ ht' hx
+      have heq := congrArg Fin.val (hf 0 i.succ hi)
+      simp at heq
+    have ht := pathPrepend hQ (he.trans hv) (adjSym h4) trivial hn
+    have hnd : (P ++ f 0 :: Q).Nodup := by
+      apply List.nodup_append.mpr
+      refine ⟨hP.2.1,ht.2.1,?_⟩
+      rintro a ha b hb rfl
+      have hou := hP.2.2.1 _ ha
+      rcases List.mem_cons.mp hb with he' | h'
+      · exact hou (he'.symm ▸ hx)
+      rcases hm _ h' with hm' | ⟨i,rfl⟩
+      · exact hdis.2.2 _ ha _ hm' rfl
+      exact hou (hgap i).1
+    refine ⟨P ++ f 0 :: Q,⟨by simp,hnd,fun _ _ => trivial,
+      linkJoin hP.2.2.2 ht.2.2.2 hu rfl h3⟩,?_,?_,?_⟩
+    · rw [List.head?_append,List.head?_eq_some_head hP.1];rfl
+    · rw [List.flatten_cons,List.length_append,List.length_append,List.length_cons]
+      omega
+    intro w hw
+    rw [List.flatten_cons,List.mem_append]
+    rcases List.mem_append.mp hw with h|h
+    · exact Or.inl (Or.inl h)
+    rcases List.mem_cons.mp h with h|h
+    · exact Or.inr ⟨0,h⟩
+    rcases hm _ h with h|⟨i,hi⟩
+    · exact Or.inl (Or.inr h)
+    exact Or.inr ⟨i.succ,hi⟩
+
 theorem hallAssembly (hr : 2 ≤ r) (hu : card X = r) (ha : assembly c X r) :
-    HasRainbowCopy c [2*r+4] := by sorry
+    HasRainbowCopy c [2*r+4] := by
+  obtain ⟨R,ps,hR,⟨hl,hs,hd,hp⟩,hg⟩ := ha
+  obtain ⟨f,hg',hf⟩ := gapSelection hr hu hg
+  obtain ⟨P,ts,rfl⟩ := List.exists_cons_of_ne_nil (l := ps) (by intro h;simp [h] at hl)
+  obtain ⟨Q,hQ,_,hql,_⟩ := joinGapPieces f (by simpa using hl) hd hp hg' hf
+  obtain ⟨G,hr',hsub⟩ := extendRainbow hR
+  have h : pathOn G (allV n) Q :=
+    ⟨hQ.1,hQ.2.1,hQ.2.2.1,fun e he => hsub _ (hQ.2.2.2 e he)⟩
+  exact repCopy hr' (copyPath ⟨Q,h,by omega⟩)
 
 -- P₄ branch. Lines 2155–2161, including the exceptional six vertices.
 theorem fourObstruction (hl : LowVertex c G m x)

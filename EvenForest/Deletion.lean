@@ -119,18 +119,21 @@ theorem skipOnto {v x : Fin n} (h : x ≠ v) : ∃ y, skip v y = x := by
   · exact ⟨⟨x.val,by omega⟩,by simp [skip,ha]⟩
   exact ⟨⟨x.val-1,by omega⟩,by apply Fin.ext; simp only [skip]; split <;> omega⟩
 
+theorem survivorBound (c : Coloring n) (v : Fin n) :
+    (survivors c v).length ≤ UsesColors (c ∘ skipEdge v) := by
+  rw [← paletteSize]
+  apply lenSubset (show (survivors c v).Nodup from distinctErase _)
+  intro i hi
+  obtain ⟨⟨⟨x,y⟩,hlt⟩,hh,he⟩ := memSurvivors.mp hi
+  change ¬ (v = x ∨ v = y) at hh
+  obtain ⟨x',rfl⟩ := skipOnto (v := v) (x := x) (by grind)
+  obtain ⟨y',rfl⟩ := skipOnto (v := v) (x := y) (by grind)
+  exact (memColors i).mpr ⟨⟨(x',y'), (skipLt v x' y').mp hlt⟩,trivial,he⟩
+
 theorem deletionBound (hf : avoids c F) (v : Fin n) :
     UsesColors c ≤ antiRamsey (n-1) F + lose c v := by
   have hw := arWitness (liftAvoidance hf v)
-  have hs : (survivors c v).length ≤ UsesColors (c ∘ skipEdge v) := by
-    rw [← paletteSize]
-    apply lenSubset (show (survivors c v).Nodup from distinctErase _)
-    intro i hi
-    obtain ⟨⟨⟨x,y⟩,hlt⟩,hh,he⟩ := memSurvivors.mp hi
-    change ¬ (v = x ∨ v = y) at hh
-    obtain ⟨x',rfl⟩ := skipOnto (v := v) (x := x) (by grind)
-    obtain ⟨y',rfl⟩ := skipOnto (v := v) (x := y) (by grind)
-    exact (memColors i).mpr ⟨⟨(x',y'), (skipLt v x' y').mp hlt⟩,trivial,he⟩
+  have hs := survivorBound c v
   change UsesColors c ≤ antiRamsey (n-1) F + (UsesColors c - (survivors c v).length)
   omega
 

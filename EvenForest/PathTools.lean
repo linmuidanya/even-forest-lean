@@ -1,4 +1,4 @@
-import EvenForest.Inputs
+import EvenForest.Prelim
 
 namespace EvenForest
 open Classical
