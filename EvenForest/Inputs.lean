@@ -7,7 +7,7 @@ noncomputable section
 variable {n m : Nat}
 
 /- External inputs in the forms used by §§3–4 and Appendix A.
-   All statements here are admitted, including the cited ones. -/
+   Cited results are tracked individually in COVERAGE.md. -/
 variable {k p q r t : Nat} {G : Graph n} {S : VSet n} {c : Coloring n}
 
 -- §3.1, (3.3), (3.4), and Appendix A, FKLV 2.3, 4.6 and 3.1 for odd k.
@@ -97,9 +97,90 @@ theorem tightPartition {P : Parts n} (hp : partition P) (he : cost c P = rankCol
     (∀ S ∈ P, connected G S) ∧ (∀ e, crossing P e → ∃ f, G f ∧ crossing P f ∧ c f = c e) ∧
     ∃ R, internalRep c P R ∧ ∀ e, G e → ¬ crossing P e → R e := by sorry
 
+theorem partitionSize {P : Parts n} (hp : partition P) (hn : 0 < n) : P.length ≤ n := by
+  let f : VSet n → Fin n := fun S => if h : S ∈ P then Classical.choose (hp.2.1 S h) else ⟨0,hn⟩
+  have hf : ∀ S ∈ P, S (f S) := by
+    intro S h
+    simp only [f,h,↓reduceDIte]
+    exact Classical.choose_spec (hp.2.1 S h)
+  have hh := mappedDistinct (f := f) hp.1 (by
+    intro S hs T ht he
+    apply Classical.byContradiction
+    intro h
+    exact hp.2.2.2 S hs T ht h _ (hf S hs) (he.symm ▸ hf T ht))
+  have := lenSubset hh (r := List.finRange n) fun z _ => List.mem_finRange z
+  simpa using this
+
+theorem rankAttained (c : Coloring n) :
+    ∃ G, forest G ∧ rainbow c G ∧ size G = rankColors c := by
+  let p := fun j => ∃ G, forest G ∧ rainbow c G ∧ size G = j
+  have hz : p 0 := by
+    refine ⟨fun _ => False,?_,rainbowOf (by simp),by simp [size,edges]⟩
+    intro q hq
+    obtain ⟨hl,hd,_,he⟩ := hq
+    match q with
+    | [] | [_] => simp
+    | x::y::t =>
+      obtain ⟨e,h⟩ := pairExists (x := x) (y := y) (by simp at hd;grind)
+      exact False.elim (he e (by simp [cycleGraph,pathGraph,onEdges,pathEdges,h]))
+  have hw (l : List Nat) (k : Nat) (hk : p k) :
+      p (l.foldl (fun a b => if p b then max a b else a) k) := by
+    induction l generalizing k with
+    | nil => exact hk
+    | cons x l ih =>
+      rw [List.foldl_cons]
+      apply ih
+      split
+      · rename_i hx
+        rcases Nat.le_total k x with h|h
+        · rw [Nat.max_eq_right h];exact hx
+        rw [Nat.max_eq_left h];exact hk
+      exact hk
+  exact hw (List.range (n+1)) 0 hz
+
+theorem internalCount {P : Parts n} (hr : internalRep c P G) :
+    size G + crossCount c P = UsesColors c := by
+  let l := (edges G).map c
+  let r := colors c (crossing P)
+  have hd : (l ++ r).Nodup := by
+    apply List.nodup_append.mpr
+    refine ⟨hr.2.1,distinctErase _,?_⟩
+    rintro i hi j hj rfl
+    obtain ⟨e,he,rfl⟩ := List.mem_map.mp hi
+    exact (hr.2.2.2.1 _ ((memEdges _).mp he)).2 hj
+  have h := lenAgree hd (show (colors c (complete n)).Nodup from distinctErase _) (by
+    intro i
+    rw [List.mem_append,memColors,memColors]
+    constructor
+    · rintro (hi|hi)
+      · obtain ⟨e,_,rfl⟩ := List.mem_map.mp hi;exact ⟨e,trivial,rfl⟩
+      obtain ⟨e,_,rfl⟩ := hi;exact ⟨e,trivial,rfl⟩
+    rintro ⟨e,_,rfl⟩
+    by_cases hc : c e ∈ r
+    · exact Or.inr ((memColors _).mp hc)
+    obtain ⟨f,hf,he⟩ := hr.2.2.2.2 _ hc
+    exact Or.inl (List.mem_map.mpr ⟨f,(memEdges _).mpr hf,he⟩))
+  unfold l at h
+  rw [List.length_append,List.length_map,paletteSize] at h
+  exact h
+
 theorem badPartition (hn : 2 ≤ n) (hc : ¬ connectedRep c) :
     ∃ P R, internalRep c P R ∧ 2 ≤ P.length ∧ crossCount c P + 2 ≤ P.length ∧
-      size R + crossCount c P = UsesColors c := by sorry
+      size R + crossCount c P = UsesColors c := by
+  obtain ⟨⟨P,hp,he⟩,hl⟩ := partitionFormula c
+  obtain ⟨G,hf,hr,hm⟩ := rankAttained c
+  obtain ⟨R,hi,_⟩ := (tightPartition hp he hf hr hm).2.2
+  have hgap : crossCount c P + 2 ≤ P.length := by
+    apply Classical.byContradiction
+    intro h
+    apply hc
+    apply (spanningCriterion (by omega)).mpr
+    intro T ht
+    have hT := hl T ht
+    have := partitionSize ht (by omega)
+    unfold cost at he hT
+    omega
+  exact ⟨P,R,hi,by omega,hgap,internalCount hi⟩
 
 end
 end EvenForest

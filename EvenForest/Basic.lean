@@ -3,7 +3,7 @@ import Lean
 /-!
 # Anti-Ramsey numbers of even-order linear forests
 
-Statement-only formalization. Throughout, (P_k) has (k) vertices.
+Partial formalization. Throughout, (P_k) has (k) vertices.
 The host is the complete graph; all pattern copies are non-induced.
 -/
 

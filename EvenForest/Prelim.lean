@@ -1,52 +1,11 @@
-import EvenForest.Graph
+import EvenForest.Lower
 
 namespace EvenForest
-
 open Classical
 noncomputable section
 variable {n m : Nat}
 
-/- §1.1–1.3. Single-component patterns are permitted in auxiliary statements. -/
-def allEven (F : List Nat) := ∀ k ∈ F, 2 ≤ k ∧ k % 2 = 0
-def matching (m : Nat) := List.replicate m 2
-def pair (a b : Nat) := [2*a, 2*b]
-def D (m : Nat) := [2*m-2, 2]
-def copyIn (G : Graph n) (F : List Nat) :=
-  ∃ ps, IsCopy F ps ∧ subgraph (onEdges (ps.flatMap pathEdges)) G
-/-- Non-induced pattern containment, tested on each realization of F. -/
-def contained (H F : List Nat) :=
-  ∀ (N : Nat) (ps : List (WalkList N)), IsCopy F ps →
-    copyIn (onEdges (ps.flatMap pathEdges)) H
-def splitOrders (F : List Nat) (a b : Nat) :=
-  ∃ U V, U ≠ [] ∧ V ≠ [] ∧ F.Perm (U ++ V) ∧ U.sum = 2*a ∧ V.sum = 2*b
-
 variable {F H : List Nat} {a b : Nat} {c : Coloring n} {G : Graph n}
-
--- §1.1 and §1.3, maximum-avoiding convention.
-theorem monotoneAR (hsub : contained H F) (hn : F.sum ≤ n) :
-    antiRamsey n H ≤ antiRamsey n F := by sorry
-
-theorem mergeColors (hc : avoids c F) {q : Nat} (hq : 1 ≤ q) (hu : q ≤ UsesColors c) :
-    ∃ f : Nat → Nat, UsesColors (f ∘ c) = q ∧ avoids (f ∘ c) F := by sorry
-
-theorem threshold (F : List Nat) (n q : Nat) :
-    antiRamsey n F ≤ q ↔ ∀ c : Coloring n, UsesColors c = q+1 → HasRainbowCopy c F := by sorry
-
-theorem extendRainbow (hc : rainbow c G) : ∃ R, rep c R ∧ subgraph G R := by sorry
-
-theorem repSize (hr : rep c G) : size G = UsesColors c := by sorry
-
-theorem exchange (hr : rep c G) (e : Edge n) : rep c (swapIn c G e) := by sorry
-
-theorem repCopy (hr : rep c G) (hcopy : copyIn G F) : HasRainbowCopy c F := by sorry
-
-theorem deletionLoss (hr : rep c G) (v : Fin n) : lose c v ≤ deg G v := by sorry
-
-theorem deletionBound (hf : avoids c F) (v : Fin n) :
-    UsesColors c ≤ antiRamsey (n-1) F + lose c v := by sorry
-
-theorem deletionMin (hf : avoids c F) :
-    everyMin c (UsesColors c - antiRamsey (n-1) F) := by sorry
 
 -- External matching inputs CLT, FKSS, HY. Equations (1.1), (1.2).
 theorem matchingSpanning (hm : 3 ≤ m) :
@@ -60,87 +19,209 @@ def oppositePairs : Coloring 4 := fun e =>
   if e.val.1.val + e.val.2.val = 3 then 0
   else if (e.val.1.val + e.val.2.val)%2 = 0 then 1 else 2
 
-theorem oppositePairConstruction : UsesColors oppositePairs = 3 ∧ avoids oppositePairs (matching 2) := by sorry
 
 theorem twoEdgesAvoidance (d : Coloring n) :
-    avoids d (matching 2) ↔ ∀ e f, apart (incident e) (incident f) → d e = d f := by sorry
+    avoids d (matching 2) ↔ ∀ e f, apart (incident e) (incident f) → d e = d f := by
+  constructor
+  · intro h e f ha
+    apply Classical.byContradiction
+    intro hc
+    apply h
+    have ex : e.val.1 ≠ e.val.2 := by have := e.property; omega
+    have fx : f.val.1 ≠ f.val.2 := by have := f.property; omega
+    refine ⟨[[e.val.1,e.val.2],[f.val.1,f.val.2]],⟨rfl,?_⟩,?_⟩
+    · simp [List.nodup_cons]
+      unfold apart incident at ha
+      grind
+    have hedge (a : Edge n) : pathEdges [a.val.1,a.val.2] = [a] := by
+      simp [pathEdges,edgeBetween,a.property]
+    simp [hedge,hc]
+  · rintro h ⟨ps,⟨hl,hd⟩,hr⟩
+    change ps.map List.length = [2,2] at hl
+    obtain ⟨p,ts,rfl,hp,ht⟩ := List.map_eq_cons_iff.mp hl
+    obtain ⟨q,rfl,hq⟩ := List.map_eq_singleton_iff.mp ht
+    have two {p : WalkList n} (hp : p.length = 2) : ∃ x y, p = [x,y] := by
+      match p with
+      | [] | [_] | _::_::_::_ => simp at hp
+      | [x,y] => exact ⟨x,y,rfl⟩
+    obtain ⟨x,y,rfl⟩ := two hp
+    obtain ⟨u,v,rfl⟩ := two hq
+    simp at hd
+    obtain ⟨e,he⟩ := pairExists (x := x) (y := y) (by grind)
+    obtain ⟨f,hf⟩ := pairExists (x := u) (y := v) (by grind)
+    have h1 := (pairEnds (e := e) (x := x) (y := y) (by simp [he])).2.2
+    have h2 := (pairEnds (e := f) (x := u) (y := v) (by simp [hf])).2.2
+    have heq := h e f (by intro z hz hz'; have := h1 z hz;have := h2 z hz';grind)
+    simp [pathEdges,he,hf,heq] at hr
 
-theorem twoEdgesFour : antiRamsey 4 (matching 2) = 3 := by sorry
+theorem oppositePairConstruction : UsesColors oppositePairs = 3 ∧ avoids oppositePairs (matching 2) := by
+  constructor
+  · decide
+  rw [twoEdgesAvoidance]
+  intro e f ha
+  have h1 := e.property
+  have h2 := f.property
+  have hx := ha _ (Or.inl rfl)
+  have hy := ha _ (Or.inr rfl)
+  unfold incident at hx hy
+  unfold oppositePairs
+  repeat' split
+  all_goals omega
 
-theorem twoEdgesLarger (hn : 5 ≤ n) : antiRamsey n (matching 2) = 1 := by sorry
+theorem twoEdgesFour : antiRamsey 4 (matching 2) = 3 := by
+  apply Nat.le_antisymm
+  · apply arBound.mpr
+    intro d h
+    have ha := (twoEdgesAvoidance d).mp h
+    let a : Edge 4 := ⟨(0,1),by decide⟩
+    let b : Edge 4 := ⟨(0,2),by decide⟩
+    let f : Edge 4 := ⟨(0,3),by decide⟩
+    have classify : ∀ e ∈ completeEdges 4,
+        e = a ∨ e = b ∨ e = f ∨ apart (incident e) (incident a) ∨
+          apart (incident e) (incident b) ∨ apart (incident e) (incident f) := by
+      unfold apart incident
+      decide
+    have hb := lenSubset (distinctErase ((completeEdges 4).map d))
+      (r := [d a,d b,d f]) fun i hi => by
+        obtain ⟨e,he,rfl⟩ := List.mem_map.mp (List.mem_eraseDups.mp hi)
+        have := classify e he
+        simp only [List.mem_cons,List.not_mem_nil]
+        grind
+    exact hb
+  · obtain ⟨he,h⟩ := oppositePairConstruction
+    exact he ▸ arWitness h
+
+theorem twoEdgesLarger (hn : 5 ≤ n) : antiRamsey n (matching 2) = 1 := by
+  apply Nat.le_antisymm
+  · apply arBound.mpr
+    intro d hd
+    have ha := (twoEdgesAvoidance d).mp hd
+    have eq (e f : Edge n) : d e = d f := by
+      by_cases h : apart (incident e) (incident f)
+      · exact ha e f h
+      unfold apart at h
+      obtain ⟨v,hv⟩ := Classical.not_forall.mp h
+      have hve : incident e v := by grind
+      have hvf : incident f v := by grind
+      let p := [v,other v e,other v f]
+      have hp : card (verts p) ≤ 3 :=
+        lenSubset (distinctVertices (verts p)) (r := p) fun _ hx => vertexMem.mp hx
+      obtain ⟨g,hg⟩ := outsidePair (S := verts p) (by omega)
+      have aux (j : Edge n) (hj : incident j v) (hk : other v j ∈ p) :
+          apart (incident j) (incident g) := by
+        have h' := (pairEnds (e := j) (x := v) (y := other v j)
+          (by simp [recover hj])).2.2
+        intro x hx hx'
+        have hxp : x ∈ p := by rcases h' x hx with rfl|rfl; simp [p];exact hk
+        rcases hx' with rfl|rfl
+        · exact hg.1 hxp
+        exact hg.2 hxp
+      exact (ha e g (aux e hve (by simp [p]))).trans (ha f g (aux f hvf (by simp [p]))).symm
+    let a : Edge n := ⟨(⟨0,by omega⟩,⟨1,by omega⟩),by simp⟩
+    exact lenSubset (distinctErase ((completeEdges n).map d)) (r := [d a]) fun i hi => by
+      obtain ⟨e,_,rfl⟩ := List.mem_map.mp (List.mem_eraseDups.mp hi)
+      exact List.mem_singleton.mpr (eq e a)
+  · have h := cliqueKLower (n := n) (m := 2) (F := [2,2]) (by decide) (by omega) rfl
+      (by simp)
+    exact h
+
+
+def pairStart (m : Nat) := (5*m-1)/2
+def baseDegree (m : Nat) := if m%2 = 1 then m-2 else m/2-1
+
+theorem linearIdentity (hm : 2 ≤ m) (hn : 2*m ≤ n) :
+    L m n + chooseTwo (m-1) = (m-2)*n+1 := by
+  have h : chooseTwo (m-1) ≤ (m-2)*n := by
+    unfold chooseTwo
+    rw [Nat.mul_comm,Nat.sub_sub,show 1+1=2 by rfl]
+    have := Nat.mul_le_mul_left (m-2) (show m-1 ≤ n by omega)
+    omega
+  unfold L
+  omega
+
+theorem differenceK (hm : 2 ≤ m) (hn : 2*m ≤ n) :
+    2*L m n + (m-2)*(5*m-7) = 2*K m + (m-2)*(2*n) := by
+  obtain ⟨t,rfl⟩ := Nat.exists_eq_add_of_le hm
+  have hl := linearIdentity hm hn
+  unfold K
+  rw [show 2*(2+t)-3=2*t+1 by omega]
+  rw [show 2+t-1=t+1 by omega,show 2+t-2=t by omega] at hl
+  rw [show 2+t-2=t by omega,show 5*(2+t)-7=5*t+3 by omega]
+  have h1 := twiceChoose (2*t+1)
+  have h2 := twiceChoose (t+1)
+  grind
+
+theorem differenceC (hm : 2 ≤ m) (hn : 2*m ≤ n) :
+    2*L m n + (m-2)*(5*m-3) + 2 = 2*C m + (m-2)*(2*n) := by
+  have h := differenceK hm hn
+  unfold C
+  rw [show 2*m-2 = 2*m-3+1 by omega,nextChoose]
+  rw [show 5*m-3 = 5*m-7+4 by omega,Nat.mul_add]
+  unfold K at h
+  omega
+
+theorem crossover (hm : 4 ≤ m) (hn : 2*m ≤ n) :
+    (C m ≤ L m n ↔ pairStart m ≤ n) := by
+  have h := differenceC (by omega) hn
+  unfold pairStart
+  constructor
+  · intro hle
+    apply Nat.le_of_not_gt
+    intro hgt
+    have := Nat.mul_le_mul_left (m-2) (show 2*n ≤ 5*m-3 by omega)
+    omega
+  intro hge
+  have h' := Nat.mul_le_mul_left (m-2) (show (5*m-3)+1 ≤ 2*n by omega)
+  rw [Nat.mul_succ] at h'
+  omega
+
+theorem baseGap (hm : 4 ≤ m) :
+    2*m < pairStart m ∧ L m (pairStart m)+1 = C m + baseDegree m ∧
+    (C m < L m (pairStart m) ↔ 5 ≤ m) := by
+  have hn : 2*m < pairStart m := by unfold pairStart; omega
+  have h := differenceC (m := m) (n := pairStart m) (by omega) (by omega)
+  refine ⟨hn,?_⟩
+  unfold baseDegree
+  split
+  · rw [show 2*pairStart m = (5*m-3)+2 by unfold pairStart;omega,Nat.mul_add] at h
+    omega
+  rw [show 2*pairStart m = (5*m-3)+1 by unfold pairStart;omega,Nat.mul_succ] at h
+  omega
+
+theorem linearStep (hm : 3 ≤ m) (hn : 2*m < n) : L m n = L m (n-1) + (m-2) := by
+  have h := linearIdentity (m := m) (n := n) (by omega) (by omega)
+  have h' := linearIdentity (m := m) (n := n-1) (by omega) (by omega)
+  rw [Nat.mul_sub,Nat.mul_one] at h'
+  have := Nat.mul_le_mul_left (m-2) (show 1 ≤ n by omega)
+  omega
 
 theorem matchingBranches (hm : 3 ≤ m) :
-    (max (K m+1) (L m (2*m)) = if m ≤ 6 then L m (2*m) else K m+1) := by sorry
+    (max (K m+1) (L m (2*m)) = if m ≤ 6 then L m (2*m) else K m+1) := by
+  split
+  · have h : m = 3 ∨ m = 4 ∨ m = 5 ∨ m = 6 := by omega
+    rcases h with rfl|rfl|rfl|rfl <;> decide
+  have h := differenceK (m := m) (n := 2*m) (by omega) (by omega)
+  have := Nat.mul_le_mul_left (m-2) (show 2*(2*m) ≤ 5*m-7 by omega)
+  omega
 
 theorem antiRamsey_matching (n m : Nat) (hm : 2 ≤ m) (hn : 2*m ≤ n) :
-    antiRamsey n (List.replicate m 2) = matchingValue n m := by sorry
-
--- §1.3 reductions.
-theorem sandwich (he : allEven F) (hs : F.sum = 2*m) :
-    contained (matching m) F ∧ contained F [2*m] := by sorry
-
-theorem splitExists (hf : IsEvenLinearForest F) (hs : F.sum = 2*m) (h2 : 2 ∉ F) :
-    ∃ a b, 2 ≤ a ∧ a ≤ b ∧ a+b = m ∧ splitOrders F a b := by sorry
-
-theorem concatenate (hs : splitOrders F a b) : contained F (pair a b) := by sorry
-
-theorem reserveEdge (hf : allEven F) (hs : F.sum = 2*m) (hm : 2 ≤ m) (h2 : 2 ∈ F) :
-    contained F (D m) := by sorry
-
-theorem onlyTwoEdges (hf : IsEvenLinearForest F) (hs : F.sum = 4) : F = [2,2] := by sorry
-
-theorem onlyTwoFours (hf : IsEvenLinearForest F) (hs : F.sum = 8) (h2 : 2 ∉ F) :
-    F = [4,4] := by sorry
+    antiRamsey n (List.replicate m 2) = matchingValue n m := by
+  change antiRamsey n (matching m) = _
+  by_cases h : m = 2
+  · subst m
+    by_cases he : n = 4
+    · subst n; exact twoEdgesFour
+    simpa [matchingValue,he] using twoEdgesLarger (n := n) (by omega)
+  have hm' : 3 ≤ m := by omega
+  by_cases he : n = 2*m
+  · subst n
+    rw [matchingSpanning hm',matchingBranches hm']
+    simp [matchingValue,h]
+  rw [matchingNonspanning hm' (by omega)]
+  simp [matchingValue,h,he]
 
 -- External FGLX, Theorem 10 as used at m = 4.
 theorem fangTwoFours (hn : 8 ≤ n) :
     antiRamsey n [4,4] = max (C 4) (L 4 n) := by sorry
-
-/- §2. Positive edge codes start at 2, leaving 0 and 1 available. -/
-def edgeCode (e : Edge n) := 2 + n*e.val.1.val + e.val.2.val
-def cliqueColor (S : VSet n) : Coloring n := fun e => if endsIn S e then edgeCode e else 0
-def linearColor (S : VSet n) : Coloring n := fun e => if meets S e then edgeCode e else 0
-
-variable {S : VSet n}
-
--- Lemmas 2.1 and 2.2 include odd components and single paths.
-theorem cliqueKConstruction (hm : 2 ≤ m) (hn : 2*m ≤ n) (hs : F.sum = 2*m)
-    (hf : ∀ k ∈ F, 2 ≤ k) (hS : card S = 2*m-3) :
-    UsesColors (cliqueColor S) = K m ∧ avoids (cliqueColor S) F := by sorry
-
-theorem cliqueKLower (hm : 2 ≤ m) (hn : 2*m ≤ n) (hs : F.sum = 2*m)
-    (hf : ∀ k ∈ F, 2 ≤ k) : K m ≤ antiRamsey n F := by sorry
-
-theorem cliqueCConstruction (hm : 2 ≤ m) (hn : 2*m ≤ n) (hs : F.sum = 2*m)
-    (hf : ∀ k ∈ F, 3 ≤ k) (hS : card S = 2*m-2) :
-    UsesColors (cliqueColor S) = C m ∧ avoids (cliqueColor S) F := by sorry
-
-theorem cliqueCLower (hm : 2 ≤ m) (hn : 2*m ≤ n) (hs : F.sum = 2*m)
-    (hf : ∀ k ∈ F, 3 ≤ k) : C m ≤ antiRamsey n F := by sorry
-
--- Lemma 2.3 and Corollary 2.4.
-theorem linearConstruction (hm : 3 ≤ m) (hn : 2*m ≤ n) (hs : F.sum = 2*m)
-    (hf : allEven F) (hS : card S = m-2) :
-    UsesColors (linearColor S) = L m n ∧ avoids (linearColor S) F := by sorry
-
-theorem linearLower (hm : 3 ≤ m) (hn : 2*m ≤ n) (hs : F.sum = 2*m)
-    (hf : allEven F) : L m n ≤ antiRamsey n F := by sorry
-
-theorem pairLower (ha : 2 ≤ a) (hb : 2 ≤ b) (hs : a+b = m) (hn : 2*m ≤ n) :
-    max (C m) (L m n) ≤ antiRamsey n (pair a b) := by sorry
-
--- (1.4), also used to delimit the initial range in Appendix A.
-def pairStart (m : Nat) := (5*m-1)/2
-def baseDegree (m : Nat) := if m%2 = 1 then m-2 else m/2-1
-
-theorem crossover (hm : 4 ≤ m) (hn : 2*m ≤ n) :
-    (C m ≤ L m n ↔ pairStart m ≤ n) := by sorry
-
-theorem baseGap (hm : 4 ≤ m) :
-    2*m < pairStart m ∧ L m (pairStart m)+1 = C m + baseDegree m ∧
-    (C m < L m (pairStart m) ↔ 5 ≤ m) := by sorry
-
-theorem linearStep (hm : 3 ≤ m) (hn : 2*m < n) : L m n = L m (n-1) + (m-2) := by sorry
-
 end
 end EvenForest
