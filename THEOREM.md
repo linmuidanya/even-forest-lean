@@ -1,6 +1,6 @@
 # Theorem 1.1 · paper and Lean
 
-[Three-page comparison](Theorem-1.1.pdf) · [Theorem in Lean](EvenForest/Main.lean#L56-L62) · [Proof ledger](COVERAGE.md) · [Run the checks](Check.lean)
+[Two-page comparison](Theorem-1.1.pdf) · [Theorem in Lean](EvenForest/Main.lean#L56-L62) · [Proof ledger](COVERAGE.md) · [Run the checks](Check.lean)
 
 **Finding.** The two cases in Theorem 1.1 on page 2 agree with [`classification`](EvenForest/Main.lean#L56). The reference is the 39-page *Anti-Ramsey Numbers of Disjoint Even-Order Paths*, saved `Disjoint-Even-Order-Paths.tex` v4, 16 December 2026, lines 550–558. The [source hashes](COVERAGE.md#manuscript-coverage) identify the compared files. No submission portal copy was checked.
 

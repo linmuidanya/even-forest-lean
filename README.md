@@ -1,6 +1,6 @@
 # Anti-Ramsey numbers of disjoint even-order paths
 
-[Compare Theorem 1.1 with Lean](THEOREM.md) · [Three-page PDF](Theorem-1.1.pdf) · [Manuscript coverage](COVERAGE.md) · [Proof source](EvenForest/Main.lean#L56)
+[Compare Theorem 1.1 with Lean](THEOREM.md) · [Two-page PDF](Theorem-1.1.pdf) · [Manuscript coverage](COVERAGE.md) · [Proof source](EvenForest/Main.lean#L56)
 
 Theorem 1.1 gives the maximum number of colors in an edge-coloring of $K_n$ that avoids a rainbow copy of a given forest. The forest has at least two even-order paths, totaling $2m$ vertices, and $n\ge 2m$. Order counts vertices.
 
