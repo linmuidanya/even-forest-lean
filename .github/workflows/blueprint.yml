@@ -1,0 +1,53 @@
+name: Lean blueprint
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'blueprint/src/**'
+      - '.github/workflows/blueprint.yml'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: blueprint-pages
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Render the blueprint and check its links
+        env:
+          PYTHONHASHSEED: "0"
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/blueprint"
+          . "$RUNNER_TEMP/blueprint/bin/activate"
+          python -m pip install --only-binary=:all: -r blueprint/src/requirements.txt
+          python blueprint/src/build.py --web-only
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: blueprint/web
+
+  publish:
+    needs: render
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
