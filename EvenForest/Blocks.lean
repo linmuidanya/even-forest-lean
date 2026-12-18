@@ -1377,45 +1377,6 @@ theorem cycleBlockExists (hp : longestCycle G (allV n) P) : ∃ B, cycleBlock G 
   have hu := hmax _ ⟨T,fun v h => hsub v (hi v h),ht,rfl⟩
   exact Nat.not_le_of_gt (cardStrict hsub hx hn) hu
 
-theorem acyclicEndpointBound {x : Fin n} {t : WalkList n} (hp : longest G S (x::t))
-    (hno : ¬ ∃ P, cycleOn G (allV n) P) : degreeIn G S x ≤ 1 := by
-  have ht : inside (neighbors (induced G S) x) (verts (t.take 1)) := by
-    intro y hy
-    obtain ⟨e,he,hg,hS⟩ := hy
-    have ha : adj G y x := adjSym ⟨e,he,hg⟩
-    have hy' : S y := by
-      rcases (pairEnds he).2.1 with rfl|rfl
-      · exact hS.1
-      exact hS.2
-    have hmem : y ∈ x::t := by
-      apply Classical.byContradiction
-      intro h
-      have := hp.2 _ (pathPrepend hp.1 rfl ha hy' h)
-      simp only [List.length_cons] at this;omega
-    have hu := (List.mem_cons.mp hmem).resolve_left (adjNe ha)
-    cases t with
-    | nil => simp at hu
-    | cons w u =>
-      rcases List.mem_cons.mp hu with rfl|hu
-      · simp [verts]
-      obtain ⟨U,V,rfl⟩ := List.mem_iff_append.mp hu
-      let Q := x::w::(U ++ [y])
-      have hq : x::w::(U ++ y::V) = Q ++ V := by simp [Q]
-      rw [hq] at hp
-      have hh : linked G Q := (linkSplit (P := Q) (Q := V) (G := G) hp.1.2.2.2).1
-      have hr : Q.getLast? = some y := by
-        change ((x::w::U) ++ [y]).getLast? = some y
-        rw [List.getLast?_append];rfl
-      apply False.elim
-      apply hno
-      refine ⟨Q,⟨by simp [Q],(List.nodup_append.mp hp.1.2.1).1,fun _ _ => trivial,?_⟩⟩
-      exact linkJoin hh (Q := [x])
-        (by simp [linked,subgraph,pathGraph,onEdges,pathEdges]) hr rfl ha
-  have hh := cardMono ht
-  rw [cardList ((List.nodup_cons.mp hp.1.2.1).2.sublist (List.take_sublist _ _)),
-    List.length_take] at hh
-  exact Nat.le_trans hh (Nat.min_le_left _ _)
-
 theorem acyclicSizeBound (G : Graph n) (hno : ¬ ∃ P, cycleOn G (allV n) P) : size G ≤ n := by
   let rec aux (d : Nat) (T : VSet n) (hd : card T ≤ d) : countIn G T ≤ card T := by
     by_cases hpos : 0 < card T

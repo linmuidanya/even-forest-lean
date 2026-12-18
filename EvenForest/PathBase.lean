@@ -228,74 +228,6 @@ theorem denseCorePath (hm : 3 ≤ m) (hn : 2*m ≤ n) (hr : rep c G)
   rw [show P.length+2 = 2*m by omega] at h
   exact repCopy hR (copyPath h)
 
-theorem removeOneCard (hx : X x) : card (without X x)+1 = card X := by
-  have hd : (x :: vertices (without X x)).Nodup := by
-    simp [without,distinctVertices]
-  exact lenAgree hd (distinctVertices X) (by intro v;simp [without];grind)
-
-theorem bipartLoseOne (G : Graph n) (ha : apart X Y) (hx : X x) :
-    size (bipart G X Y) ≤ size (bipart G (without X x) Y) +
-      card (n := n) (fun y => Y y ∧ adj G x y) := by
-  let J : Graph n := fun e => bipart G X Y e ∧ incident e x
-  let T : VSet n := fun y => Y y ∧ adj G x y
-  have hj : subgraph J (fun e => incident e x ∧ T (other x e)) := by
-    intro e h
-    refine ⟨h.2,?_,?_⟩
-    · have hy := ha _ hx
-      have he := h.1.2
-      have hi := h.2
-      unfold incident at hi
-      unfold other
-      split <;> grind
-    have hi := h.2
-    have he := edgeAdj h.1.1
-    unfold other
-    split
-    · rename_i hx
-      rw [hx]
-      exact he
-    rename_i hx
-    rw [hi.resolve_left hx]
-    exact adjSym he
-  have hs : size J ≤ size (n := n) (fun e => incident e x ∧ T (other x e)) :=
-    lenSubset (edgeListNodup _) (fun e h => (memEdges e).mpr (hj e ((memEdges e).mp h)))
-  rw [starCount x T (fun h => ha _ hx h.1)] at hs
-  have hd : ∀ e, bipart G (without X x) Y e → ¬incident e x := by
-    intro e h
-    have hy := ha _ hx
-    unfold bipart without at h
-    unfold incident
-    grind
-  rw [splitSize (bipart G X Y) (bipart G (without X x) Y) J _
-    (fun e h hh => hd e h hh.2)]
-  · exact Nat.add_le_add_left hs _
-  intro e
-  unfold J bipart without incident
-  grind
-
-theorem bipartMax (G : Graph n) (ha : apart X Y) :
-    size (bipart G X Y) ≤ card X*card Y := by
-  generalize he : card X = k
-  induction k generalizing X with
-  | zero =>
-    have h : edges (bipart G X Y) = [] := by
-      apply List.eq_nil_iff_forall_not_mem.mpr
-      intro e hh
-      have hx : ∃ x, X x := ((memEdges _).mp hh).2.elim
-        (fun h => ⟨_,h.1⟩) (fun h => ⟨_,h.2⟩)
-      obtain ⟨x,hx⟩ := hx
-      have ht : 1 ≤ card X := lenSubset (l := [x]) (r := vertices X) (by simp)
-        (by intro z hz;obtain rfl := List.mem_singleton.mp hz;exact vertexMem.mpr hx)
-      omega
-    simp [size,h]
-  | succ k ih =>
-    obtain ⟨x,hx⟩ := cardPos (S := X) (by omega)
-    have hs := bipartLoseOne G ha hx
-    have hu := cardMono (S := fun z => Y z ∧ adj G x z) (T := Y) (fun _ h => h.1)
-    have h' := ih (X := without X x) (fun _ h => ha _ h.1) (by have := removeOneCard hx;omega)
-    rw [Nat.succ_mul]
-    omega
-
 theorem bipartPeel (G : Graph n) {k : Nat} (ha : apart X Y)
     (hn : card X * card Y ≤ size (bipart G X Y) + k) (hl : k < card X) :
     ∃ x, X x ∧ ∀ y, Y y → adj G x y := by
@@ -1081,94 +1013,238 @@ def pathMaximal (G : Graph n) :=
   ¬ hasPath G (allV n) n ∧
     ∀ e, ¬ G e → hasPath (fun f => G f ∨ f = e) (allV n) n
 
-theorem sixClosure {R H : Graph 6} (hc : connected R (allV 6)) (he : size R = 8)
-    (hr : subgraph R H) (hh : pathMaximal H) :
-    denseCore R 3 ∨ ∃ B, card B = 4 ∧ (∀ v, B v → deg R v ≤ 2) ∧ countIn R B ≤ 1 := by sorry
+theorem sixCountStep {R : Graph n} {B : VSet n} {x : Fin n} (hx : B x) :
+    countIn R B + countIn R (outside (without B x)) ≤
+      countIn R (without B x) + countIn R (outside B) + deg R x := by
+  let D := without B x
+  let L : Graph n := fun e => R e ∧ incident e x ∧ endsIn B e
+  let M : Graph n := fun e => R e ∧ incident e x ∧ endsIn (outside D) e
+  have hl := splitSize (induced R B) (induced R D) L
+    (by unfold D L induced endsIn incident without; grind)
+    (by unfold D L induced endsIn incident without; grind)
+  have hm := splitSize (induced R (outside D)) (induced R (outside B)) M
+    (by unfold M D induced endsIn incident outside without; grind)
+    (by unfold M D induced endsIn incident outside without; grind)
+  have he := splitSize (fun e => R e ∧ incident e x) L M
+    (by unfold L M D endsIn incident outside without; grind)
+    (by
+      intro e
+      have h : e.val.1 ≠ e.val.2 := by have := e.property; omega
+      unfold L M D endsIn incident outside without
+      grind)
+  have hv := incidentBound R x
+  unfold countIn
+  unfold D at *
+  omega
+
+theorem sixCliqueCap (R : Graph n) (B : VSet n) :
+    countIn R B ≤ chooseTwo (card B) := by
+  rw [← cliqueCount]
+  apply lenSubset (edgeListNodup (induced R B)) (r := edges (endsIn B))
+  intro e he
+  exact (memEdges _).2 ((memEdges _).1 he).2
+
+theorem sixCount {R : Graph n} {B : VSet n} {k : Nat}
+    (hl : ∀ v, B v → deg R v ≤ k) :
+    size R + countIn R B ≤ countIn R (outside B) + k * card B := by
+  by_cases h : 0 < card B
+  · obtain ⟨x,hx⟩ := cardPos h
+    have hd := removeOneCard hx
+    have hst := sixCountStep (R := R) hx
+    have hi := sixCount (R := R) (B := without B x) (k := k) (fun v hv => hl v hv.1)
+    rw [← hd, Nat.mul_add, Nat.mul_one]
+    have := hl x hx
+    omega
+  · have hc : card B = 0 := by omega
+    have hz := sixCliqueCap R B
+    rw [hc] at hz
+    have h0 : chooseTwo 0 = 0 := by decide
+    have hm : induced R (outside B) = R := by
+      have hx : ∀ v, ¬ B v := by
+        intro v hv
+        have := removeOneCard hv
+        omega
+      funext e
+      simp [induced, outside, endsIn, hx]
+    unfold countIn at *
+    rw [hm]
+    omega
+termination_by card B
+decreasing_by omega
+
+theorem sixCountPair {R : Graph 6} {B : VSet 6} (he : size R = 8) (hb : card B = 4)
+    (hl : ∀ v, B v → deg R v ≤ 2) {x y : Fin 6} (hx : B x) (hy : B y) (h : y ≠ x) :
+    3 + countIn R B ≤ deg R x + deg R y := by
+  have hs := sixCountStep (R := R) hx
+  have ht := sixCountStep (R := R) (B := without B x) (x := y) ⟨hy,h⟩
+  have hi := sixCount (R := R) (B := without (without B x) y) (k := 2)
+    (fun v hv => hl v hv.1.1)
+  have hj := removeOneCard hx
+  have hk := removeOneCard (X := without B x) (x := y) ⟨hy,h⟩
+  have hu := sixCliqueCap R (outside B)
+  rw [show card (outside B) = 2 by have := cardOutside B; omega] at hu
+  have : chooseTwo 2 = 1 := by decide
+  omega
+
+theorem sixBoth {R : Graph 6} {B : VSet 6} (hb : card B = 4)
+    {x : Fin 6} (hd : 2 ≤ deg R x) (hu : ∀ y, B y → ¬adj R x y) :
+    ∀ a, outside B a → adj R x a := by
+  intro a ha
+  apply Classical.byContradiction
+  intro h
+  have hh := cardStrict (S := neighbors R x) (T := outside B)
+    (fun y hy hyb => hu y hyb hy) ha h
+  have := cardOutside B
+  unfold deg at hd
+  omega
+
+theorem sixHead {R : Graph 6} {B : VSet 6} (he : size R = 8) (hb : card B = 4)
+    (hl : ∀ v, B v → deg R v ≤ 2) (hi : countIn R B ≤ 1) :
+    ∃ x y, B x ∧ B y ∧ y ≠ x ∧
+      (∀ z, B z → z ≠ x → z ≠ y → ∀ a, outside B a → adj R z a) ∧
+      ((adj R x y ∧ ∃ a, outside B a ∧ adj R y a) ∨ ∀ a, outside B a → adj R y a) := by
+  by_cases h : countIn R B = 1
+  · obtain ⟨e,heq⟩ := List.length_eq_one_iff.mp (show (edges (induced R B)).length = 1 from h)
+    have hm : induced R B e := (memEdges _).1 (by simp [heq])
+    let x := e.val.1
+    let y := e.val.2
+    have hx : B x := hm.2.1
+    have hy : B y := hm.2.2
+    have hxy : adj R x y := edgeAdj hm.1
+    have hn := (adjNe hxy).symm
+    have hun : ∀ z, B z → ∀ u, B u → adj R z u → (z = x ∧ u = y) ∨ (z = y ∧ u = x) := by
+      rintro z hz u hu ⟨f,hf,hg⟩
+      have hv := pairVertices hf
+      have : f ∈ edges (induced R B) := (memEdges _).2 ⟨hg, by unfold endsIn; grind⟩
+      simp [heq] at this
+      unfold x y
+      grind
+    refine ⟨x,y,hx,hy,hn,?_, Or.inl ⟨hxy,?_⟩⟩
+    · intro z hz hz1 hz2
+      apply sixBoth hb
+      · have := sixCountPair he hb hl hx hz hz1
+        have := hl x hx
+        omega
+      · intro u hu hg
+        have := hun z hz u hu hg
+        grind
+    · have hd : 2 ≤ deg R y := by
+        have := sixCountPair he hb hl hx hy hn
+        have := hl x hx
+        omega
+      have hm' := removeOneCard (X := neighbors R y) (x := x) (adjSym hxy)
+      unfold deg at hd
+      obtain ⟨u,hu,hux⟩ := cardPos (S := without (neighbors R y) x) (by omega)
+      exact ⟨u,fun hb' => by have := hun y hy u hb' hu; grind,hu⟩
+  · have hz : countIn R B = 0 := by omega
+    have ha : ∀ x, B x → 2 ≤ deg R x → ∀ a, outside B a → adj R x a := by
+      intro x hx hd
+      apply sixBoth hb hd
+      rintro u hu ⟨f,hf,hg⟩
+      have hv := pairVertices hf
+      have hm : f ∈ edges (induced R B) := (memEdges _).2 ⟨hg,by unfold endsIn; grind⟩
+      have hl' := List.length_pos_of_mem hm
+      change 0 < countIn R B at hl'
+      omega
+    have hx : ∃ x, B x ∧ ∀ y, B y → y ≠ x → 2 ≤ deg R y := by
+      by_cases hp : ∃ x, B x ∧ deg R x < 2
+      · obtain ⟨x,hx,hd⟩ := hp
+        refine ⟨x,hx,fun y hy hn => ?_⟩
+        have := sixCountPair he hb hl hx hy hn
+        omega
+      · obtain ⟨x,hx⟩ := cardPos (S := B) (by omega)
+        exact ⟨x,hx,fun y hy _ => Nat.le_of_not_lt (fun hd => hp ⟨y,hy,hd⟩)⟩
+    obtain ⟨x,hx,hd⟩ := hx
+    obtain ⟨y,hy,hn⟩ := cardPos (S := without B x) (by have := removeOneCard hx; omega)
+    exact ⟨x,y,hx,hy,hn,fun z hz hz' _ => ha z hz (hd z hz hz'),Or.inr (ha y hy (hd y hy hn))⟩
+
+theorem sixTail {d : Coloring 6} {R : Graph 6} (hr : rep d R) {B : VSet 6}
+    {x y z w a b : Fin 6} (hx : B x) (hy : B y) (hz : B z) (hw : B w)
+    (ha : outside B a) (hb : outside B b) (hyx : y ≠ x) (hzx : z ≠ x) (hzy : z ≠ y)
+    (hwx : w ≠ x) (hwy : w ≠ y) (hwz : w ≠ z) (hba : b ≠ a)
+    (hxy : adj R x y) (hya : adj R y a) (hza : adj R z a)
+    (hzb : adj R z b) (hwb : adj R w b) :
+    HasRainbowCopy d [6] := by
+  unfold outside at ha hb
+  apply repCopy hr
+  apply copyPath (S := allV 6)
+  refine ⟨[x,y,a,z,b,w],?_,rfl⟩
+  have hp := pathSingleton R (S := allV 6) (x := w) trivial
+  have hq := pathPrepend hp rfl (adjSym hwb) trivial (by simp; grind)
+  have ht := pathPrepend hq rfl hzb trivial (by simp; grind)
+  have hu := pathPrepend ht rfl (adjSym hza) trivial (by simp; grind)
+  have hv := pathPrepend hu rfl hya trivial (by simp; grind)
+  exact pathPrepend hv rfl hxy trivial (by simp; grind)
+
+theorem sixSwap {d : Coloring n} {R : Graph n} (hr : rep d R) {B : VSet n}
+    (e : Edge n) {x y a b : Fin n} (hx : B x) (hy : B y) (ha : outside B a)
+    (hb : outside B b) (hxa : adj R x a) (hyb : adj R y b) (hne : x ≠ y ∨ a ≠ b) :
+    adj (swapIn d R e) x a ∨ adj (swapIn d R e) y b := by
+  obtain ⟨f,hf,hg⟩ := hxa
+  obtain ⟨p,hp,hq⟩ := hyb
+  by_cases h : d f ≠ d e
+  · exact Or.inl ⟨f,hf,Or.inr ⟨hg,h⟩⟩
+  refine Or.inr ⟨p,hp,Or.inr ⟨hq,fun h' => ?_⟩⟩
+  have he := repInject hr.1 hg hq ((Classical.not_not.mp h).trans h'.symm)
+  have h1 := pairVertices hf
+  have h2 := pairVertices hp
+  unfold outside at ha hb
+  grind
 
 theorem sixLowFour {d : Coloring 6} {R : Graph 6} (hr : rep d R) (he : size R = 8)
     {B : VSet 6} (hb : card B = 4) (hl : ∀ v, B v → deg R v ≤ 2) (hi : countIn R B ≤ 1) :
-    HasRainbowCopy d [6] := by sorry
-
-theorem pathSix : antiRamsey 6 [6] ≤ 7 := by
-  apply (threshold _ _ _).mpr
-  intro d h
-  apply Classical.byContradiction
-  intro hn
-  have ht : initialTrial d 3 := ⟨⟨by decide,by decide,h,hn⟩,by decide⟩
-  obtain ⟨R,hr,hc⟩ := pathConnected ht
-  have he : size R = 8 := (repSize hr).trans h
-  have hp : ¬ hasPath R (allV 6) 6 := fun h => hn (repCopy hr (copyPath h))
-  obtain ⟨q,⟨H,hs,hf,rfl⟩,hmax⟩ := attain
-    (fun k => ∃ H, subgraph R H ∧ ¬ hasPath H (allV 6) 6 ∧ size H = k)
-    (size (complete 6)) ⟨_,R,fun _ h => h,hp,rfl⟩ (by
-      rintro _ ⟨H,_,_,rfl⟩;exact sizeMono (fun _ _ => trivial))
-  have hh : pathMaximal H := by
-    refine ⟨hf,?_⟩
-    intro e hne
+    HasRainbowCopy d [6] := by
+  obtain ⟨x,y,hx,hy,hyx,hfull,hcases⟩ := sixHead he hb hl hi
+  have hc : card (outside B) = 2 := by have := cardOutside B; omega
+  have hrem : ∀ a, outside B a → ∃ b, outside B b ∧ b ≠ a := by
+    intro a ha
+    exact cardPos (S := without (outside B) a) (by have := removeOneCard ha; omega)
+  have h1 := removeOneCard hx
+  have h2 := removeOneCard (X := without B x) (x := y) ⟨hy,hyx⟩
+  obtain ⟨z,hz⟩ := cardPos (S := without (without B x) y) (by omega)
+  obtain ⟨w,hw⟩ := cardPos (S := without (without (without B x) y) z)
+    (by have := removeOneCard hz; omega)
+  obtain ⟨⟨hz,hzx⟩,hzy⟩ := hz
+  obtain ⟨⟨⟨hw,hwx⟩,hwy⟩,hwz⟩ := hw
+  have hz' := hfull z hz hzx hzy
+  have hw' := hfull w hw hwx hwy
+  rcases hcases with ⟨hxy,a,ha,hya⟩ | hy'
+  · obtain ⟨b,hb,hba⟩ := hrem a ha
+    exact sixTail hr hx hy hz hw ha hb hyx hzx hzy hwx hwy hwz hba
+      hxy hya (hz' a ha) (hz' b hb) (hw' b hb)
+  obtain ⟨a,ha⟩ := cardPos (S := outside B) (by omega)
+  obtain ⟨b,hb,hba⟩ := hrem a ha
+  obtain ⟨e,he⟩ := pairExists hyx.symm
+  let G := swapIn d R e
+  have hxy : adj G x y := ⟨e,by simp [he],Or.inl rfl⟩
+  have hrep := exchange hr e
+  have fo : ∀ u v, outside B u → outside B v → v ≠ u →
+      adj G y u → adj G z v → adj G w v → HasRainbowCopy d [6] := by
+    intro u v hu hv hvu hyu hzv hwv
+    rcases sixSwap hr e hz hw hu hu (hz' u hu) (hw' u hu) (Or.inl hwz.symm) with hzu|hwu
+    · exact sixTail hrep hx hy hz hw hu hv hyx hzx hzy hwx hwy hwz hvu hxy hyu hzu hzv hwv
+    · exact sixTail hrep hx hy hw hz hu hv hyx hwx hwy hzx hzy hwz.symm hvu hxy hyu hwu hwv hzv
+  by_cases h : adj G y a ∧ adj G z b ∧ adj G w b
+  · exact fo a b ha hb hba h.1 h.2.1 h.2.2
+  have hg : ∀ u, B u → (∀ c, outside B c → adj R u c) → u ≠ y → adj G u a := by
+    intro u hu hf huy
+    have h1' := sixSwap hr e hu hy ha ha (hf a ha) (hy' a ha) (Or.inl huy)
+    have h2' := sixSwap hr e hu hz ha hb (hf a ha) (hz' b hb) (Or.inr hba.symm)
+    have h3' := sixSwap hr e hu hw ha hb (hf a ha) (hw' b hb) (Or.inr hba.symm)
     apply Classical.byContradiction
-    intro hneg
-    let J : Graph 6 := fun f => H f ∨ f = e
-    have hle := hmax _ ⟨J,fun f hf => Or.inl (hs f hf),hneg,rfl⟩
-    have hlt : size H < size J := by
-      apply lenSubset (List.nodup_cons.mpr ⟨fun h => hne ((memEdges e).mp h),edgeListNodup H⟩)
-        (r := edges J)
-      intro f h
-      exact (memEdges f).mpr ((List.mem_cons.mp h).elim Or.inr (fun g => Or.inl ((memEdges f).mp g)))
-    omega
-  rcases sixClosure hc he hs hh with hd|⟨B,hb,hl,hi⟩
-  · exact hn (denseCorePath (m := 3) (by decide) (by decide) hr (by rw [h];decide) hd)
-  exact hn (sixLowFour hr he hb hl hi)
+    intro hn
+    exact h ⟨h1'.resolve_left hn,h2'.resolve_left hn,h3'.resolve_left hn⟩
+  have hyb : adj G y b := by
+    have h1' := sixSwap hr e hy hy hb ha (hy' b hb) (hy' a ha) (Or.inr hba)
+    have h2' := sixSwap hr e hy hz hb hb (hy' b hb) (hz' b hb) (Or.inl hzy.symm)
+    have h3' := sixSwap hr e hy hw hb hb (hy' b hb) (hw' b hb) (Or.inl hwy.symm)
+    apply Classical.byContradiction
+    intro hn
+    exact h ⟨h1'.resolve_left hn,h2'.resolve_left hn,h3'.resolve_left hn⟩
+  exact fo b a hb ha hba.symm hyb (hg z hz hz' hzy) (hg w hw hw' hwy)
 
 -- Stability and equality, lines 2090–2133.
 def leaves (G : Graph n) (S : VSet n) : VSet n := fun v => S v ∧ degreeIn G S v = 1
-
-theorem coneNotLast (x : Fin n) : x.castSucc ≠ Fin.last n :=
-  fun he => Nat.ne_of_lt x.isLt (congrArg Fin.val he)
-
-theorem coneSkip : skip (Fin.last n) = (Fin.castSucc : Fin n → Fin (n+1)) := by
-  funext x
-  apply Fin.ext
-  simp [skip]
-
-def coneEdge (e : Edge n) : Edge (n+1) :=
-  ⟨(e.val.1.castSucc,e.val.2.castSucc),e.property⟩
-
-theorem coneEdgePath (p : WalkList n) :
-    pathEdges (p.map Fin.castSucc) = (pathEdges p).map coneEdge := by
-  have hs : skipEdge (Fin.last n) = (coneEdge : Edge n → Edge (n+1)) := by
-    funext e
-    unfold skipEdge coneEdge
-    simp [coneSkip]
-  have hl := liftPath (Fin.last n) p
-  rw [coneSkip,hs] at hl
-  exact hl
-
-theorem coneOldEdge (e : Edge n) : cone G (coneEdge e) ↔ G e := by
-  constructor
-  · rintro (h|⟨x,y,hx,hy,ha⟩)
-    · rcases h with h|h
-      · exact False.elim (coneNotLast e.val.1 h.symm)
-      · exact False.elim (coneNotLast e.val.2 h.symm)
-    have h1 : e.val.1 = x := Fin.castSucc_inj.mp hx
-    have h2 : e.val.2 = y := Fin.castSucc_inj.mp hy
-    subst x y
-    exact edgeOfAdj ha e (by simp [onEdges,edgeBetween,e.property])
-  exact fun he => Or.inr ⟨_,_,rfl,rfl,edgeAdj he⟩
-
-theorem conePullVertex {x : Fin (n+1)} (hx : x ≠ Fin.last n) :
-    ∃ y : Fin n, y.castSucc = x := by
-  obtain ⟨y,hy⟩ := skipOnto hx
-  rw [coneSkip] at hy
-  exact ⟨y,hy⟩
-
-theorem conePullWalk {p : WalkList (n+1)} (hp : Fin.last n ∉ p) :
-    ∃ q : WalkList n, q.map Fin.castSucc = p := by
-  induction p with
-  | nil => exact ⟨[],rfl⟩
-  | cons x xs ih =>
-    obtain ⟨y,rfl⟩ := conePullVertex (x := x) (fun h => hp (List.mem_cons.mpr (Or.inl h.symm)))
-    obtain ⟨ys,rfl⟩ := ih (fun h => hp (List.mem_cons_of_mem _ h))
-    exact ⟨y::ys,rfl⟩
 
 theorem coneSize (G : Graph n) : size (cone G) = size G + n := by
   let I : Graph (n+1) := fun e => cone G e ∧ ¬ incident e (Fin.last n)
@@ -1218,20 +1294,6 @@ theorem coneSize (G : Graph n) : size (cone G) = size G + n := by
   by_cases h : incident e (Fin.last n)
   · exact ⟨fun _ => Or.inr h,fun _ => Or.inl h⟩
   exact ⟨fun he => Or.inl ⟨he,h⟩,fun he => (he.resolve_right h).1⟩
-
-theorem coneConnectedLast (G : Graph n) {T : VSet (n+1)} (ht : T (Fin.last n)) :
-    connected (cone G) T := by
-  obtain ⟨B,hb,hx⟩ := componentAt (cone G) ht
-  have he : T = B := by
-    funext y
-    apply propext
-    refine ⟨fun hy => ?_,hb.1 y⟩
-    by_cases h : Fin.last n = y
-    · exact h ▸ hx
-    obtain ⟨e,he⟩ := pairExists h
-    have hm : e ∈ edgeBetween (Fin.last n) y := by simp [he]
-    exact hb.2.2 _ _ hx hy ⟨e,hm,Or.inl (pairEnds hm).1⟩
-  exact he.symm ▸ hb.2.1
 
 theorem coneDropLast (hg : connected G (allV n)) :
     connected (cone G) (without (allV (n+1)) (Fin.last n)) := by
@@ -1293,11 +1355,6 @@ theorem coneBound (hg : connected G (allV n)) (hn : 2*m ≤ n) (hm : 4 ≤ m)
   have := coneShortPath hm hp h.2.1 (openCycle h).1.2.2.2 hx
   omega
 
-theorem bipartFlip (G : Graph n) (X Y : VSet n) :
-    bipart G X Y = bipart G Y X := by
-  funext e
-  simp [bipart,Or.comm]
-
 theorem bipartDeleteOne (G : Graph n) (ha : apart X Y) (hx : X x) :
     size (bipart G X Y) ≤ size (bipart G (without X x) Y) + card Y := by
   let J : Graph n := fun e => bipart G X Y e ∧ incident e x
@@ -1324,6 +1381,278 @@ theorem bipartDeleteOne (G : Graph n) (ha : apart X Y) (hx : X x) :
   intro e
   unfold J bipart without incident
   grind
+
+theorem sixConeAdj (G : Graph n) (x : Fin n) : adj (cone G) x.castSucc (Fin.last n) := by
+  obtain ⟨e,he⟩ := pairExists (coneNotLast x)
+  have hm : e ∈ edgeBetween x.castSucc (Fin.last n) := by simp [he]
+  exact ⟨e,hm,Or.inl (pairEnds hm).2.1⟩
+
+theorem sixConeLink {G : Graph n} {p : WalkList n} (h : linked G p) :
+    linked (cone G) (p.map Fin.castSucc) := by
+  intro e he
+  unfold pathGraph onEdges at he
+  rw [coneEdgePath] at he
+  obtain ⟨f,hf,rfl⟩ := List.mem_map.mp he
+  exact (coneOldEdge f).mpr (h _ hf)
+
+theorem sixConeDegree (G : Graph n) (x : Fin n) :
+    deg G x + 1 ≤ deg (cone G) x.castSucc := by
+  let L := (vertices (neighbors G x)).map Fin.castSucc
+  have hd : (Fin.last n :: L).Nodup := by
+    apply List.nodup_cons.mpr
+    refine ⟨?_,mappedDistinct (distinctVertices _) (fun _ _ _ _ h => Fin.castSucc_inj.mp h)⟩
+    intro h
+    obtain ⟨u,_,hu⟩ := List.mem_map.mp h
+    exact coneNotLast u hu
+  have hs : (Fin.last n :: L).length ≤ deg (cone G) x.castSucc := by
+    apply lenSubset hd (r := vertices (neighbors (cone G) x.castSucc))
+    intro v hv
+    apply vertexMem.mpr
+    rcases List.mem_cons.mp hv with rfl|hv
+    · exact sixConeAdj G x
+    obtain ⟨u,hu,rfl⟩ := List.mem_map.mp hv
+    obtain ⟨e,he,hg⟩ := vertexMem.mp hu
+    obtain ⟨f,hf⟩ := pairExists (show x.castSucc ≠ u.castSucc by
+      exact fun h => adjNe (G := G) ⟨e,he,hg⟩ (Fin.castSucc_inj.mp h))
+    have hm : f ∈ edgeBetween x.castSucc u.castSucc := by simp [hf]
+    refine ⟨f,hm,Or.inr ?_⟩
+    rcases pairVertices hm with h|h
+    · exact ⟨x,u,h.1,h.2,e,he,hg⟩
+    · exact ⟨u,x,h.1,h.2,adjSym ⟨e,he,hg⟩⟩
+  simpa [L,deg,card,vertices] using hs
+
+theorem sixConeNo {G : Graph n} (hn : 0 < n) (hp : ¬hasPath G (allV n) n)
+    {x y : Fin (n+1)} {P : WalkList (n+1)} (hd : P.Nodup) (he : linked (cone G) P)
+    (hl : P.length = n+1) (hx : P.head? = some x) (hy : P.getLast? = some y)
+    (hm : Fin.last n ∈ P) : deg (cone G) x + deg (cone G) y < n+1 := by
+  apply Nat.lt_of_not_ge
+  intro hs
+  have hc : component (cone G) (allV (n+1)) (allV (n+1)) :=
+    ⟨fun _ h => h,coneConnectedLast G trivial,fun _ _ _ _ _ => trivial⟩
+  have hh : longest (cone G) (allV (n+1)) P := by
+    refine ⟨⟨by intro h; simp [h] at hm,hd,fun _ _ => trivial,he⟩,?_⟩
+    intro q hq
+    rw [hl,← cardList hq.2.1]
+    exact cardLe _
+  obtain ⟨Q,i,j,hq,heq,hi,hj,ha⟩ := closeLongest hc hh hx hy (by omega)
+  obtain ⟨T,ht,het,hfirst⟩ := longestRotate hq hi hj ha (heq.mem_iff.mp hm)
+  obtain ⟨t,rfl⟩ := List.head?_eq_some_iff.mp hfirst
+  obtain ⟨htn,htd⟩ := List.nodup_cons.mp ht.1.2.1
+  have htl := (linkSplit (P := [Fin.last n]) (Q := t) ht.1.2.2.2).2
+  have htlen : t.length = n := by
+    rw [heq.length_eq,het.length_eq,List.length_cons] at hl
+    omega
+  obtain ⟨q,rfl⟩ := conePullWalk htn
+  rw [List.length_map] at htlen
+  apply hp
+  refine ⟨q,⟨by intro h; simp [h] at htlen; omega,?_,fun _ _ => trivial,?_⟩,htlen⟩
+  · simpa [List.Nodup,List.pairwise_map,Ne,Fin.castSucc_inj] using htd
+  intro e eh
+  apply (coneOldEdge e).mp
+  apply htl
+  unfold pathGraph onEdges
+  rw [coneEdgePath]
+  exact List.mem_map.mpr ⟨e,eh,rfl⟩
+
+theorem sixConeCombine {G : Graph n} {x y : Fin n} {U V : WalkList n} (hn : 0 < n)
+    (hp : ¬hasPath G (allV n) n) (hd : (U ++ V).Nodup) (hl : (U ++ V).length = n)
+    (hx : U.getLast? = some x) (hy : V.head? = some y) (hu : linked G U) (hv : linked G V) :
+    deg G x + deg G y + 2 < n+1 := by
+  let A := U.reverse.map Fin.castSucc
+  let B := V.reverse.map Fin.castSucc
+  have hnd := List.nodup_append.mp hd
+  have h1 : linked (cone G) A := sixConeLink (linkReverse hu hnd.1)
+  have h2 : linked (cone G) B := sixConeLink (linkReverse hv hnd.2.1)
+  have h3 : linked (cone G) [Fin.last n] :=
+    (pathSingleton (cone G) (S := allV (n+1)) (x := Fin.last n) trivial).2.2.2
+  obtain ⟨u,hu'⟩ : ∃ u, U.head? = some u := by
+    cases U with
+    | nil => simp at hx
+    | cons u _ => exact ⟨u,rfl⟩
+  obtain ⟨v,hv'⟩ : ∃ v, V.getLast? = some v := by
+    obtain ⟨t,rfl⟩ := List.head?_eq_some_iff.mp hy
+    exact ⟨_,List.getLast?_eq_some_getLast (by simp)⟩
+  have hb : linked (cone G) (Fin.last n :: B) :=
+    linkJoin h3 h2 rfl (by simp [List.head?_reverse,hv']) (adjSym (sixConeAdj G v))
+  have he := linkJoin h1 hb (by simp [A,List.getLast?_reverse,hu']) rfl (sixConeAdj G u)
+  let P := A ++ Fin.last n :: B
+  have hp' : P.Nodup := by
+    have ha : A.Nodup := mappedDistinct ((List.reverse_perm U).nodup_iff.mpr hnd.1)
+      (fun _ _ _ _ h => Fin.castSucc_inj.mp h)
+    have hb' : B.Nodup := mappedDistinct ((List.reverse_perm V).nodup_iff.mpr hnd.2.1)
+      (fun _ _ _ _ h => Fin.castSucc_inj.mp h)
+    refine List.nodup_append.mpr ⟨ha,List.nodup_cons.mpr ⟨?_,hb'⟩,?_⟩
+    · intro h
+      obtain ⟨i,_,hi⟩ := List.mem_map.mp h
+      exact coneNotLast i hi
+    · intro i hi j hj
+      obtain ⟨a,ha,rfl⟩ := List.mem_map.mp hi
+      rcases List.mem_cons.mp hj with rfl|hj
+      · exact coneNotLast a
+      obtain ⟨b,hb,rfl⟩ := List.mem_map.mp hj
+      exact fun h => hnd.2.2 a (List.mem_reverse.mp ha) b (List.mem_reverse.mp hb) (Fin.castSucc_inj.mp h)
+  have hx' : P.head? = some x.castSucc := by simp [P,A,List.head?_append,List.head?_reverse,hx]
+  have hy' : P.getLast? = some y.castSucc := by
+    rw [show P = (A ++ [Fin.last n]) ++ B by simp [P], List.getLast?_append]
+    simp [B,List.getLast?_reverse,hy]
+  have hl' : P.length = n+1 := by simp [P,A,B]; simp at hl; omega
+  have hh := sixConeNo hn hp hp' he hl' hx' hy' (by simp [P])
+  have := sixConeDegree G x
+  have := sixConeDegree G y
+  omega
+
+theorem sixNonedge {G : Graph 6} (hh : pathMaximal G)
+    {x y : Fin 6} (hne : x ≠ y) (hna : ¬adj G x y) : deg G x + deg G y ≤ 4 := by
+  obtain ⟨e,he⟩ := pairExists hne
+  have hm : e ∈ edgeBetween x y := by simp [he]
+  obtain ⟨P,hp,hl⟩ := hh.2 e (fun h => hna ⟨e,hm,h⟩)
+  have hmem : e ∈ pathEdges P := by
+    apply Classical.byContradiction
+    intro hn
+    apply hh.1
+    exact ⟨P,⟨hp.1,hp.2.1,hp.2.2.1, fun f hf => (hp.2.2.2 f hf).resolve_right
+      (by rintro rfl; exact hn hf)⟩,hl⟩
+  obtain ⟨i,u,v,hu,hv,hpair⟩ := edgeIndex hmem
+  obtain ⟨U,V,rfl,h1,h2⟩ := indexSplit hu hv
+  have hd := List.nodup_append.mp hp.2.1
+  have hlink := linkSplit (P := U) (Q := V) hp.2.2.2
+  have ha : linked G U := by
+    intro f hf
+    apply (hlink.1 f hf).resolve_right
+    rintro rfl
+    exact hd.2.2 v (pathEnds hf _ (pairEnds hpair).2.1) v (List.mem_of_head? h2) rfl
+  have hb : linked G V := by
+    intro f hf
+    apply (hlink.2 f hf).resolve_right
+    rintro rfl
+    exact hd.2.2 u (List.mem_of_getLast? h1) u (pathEnds hf _ (pairEnds hpair).1) rfl
+  have hs := sixConeCombine (by decide) hh.1 hp.2.1 hl h1 h2 ha hb
+  have hxy := pairVertices hm
+  have huv := pairVertices hpair
+  have : (x = u ∧ y = v) ∨ (x = v ∧ y = u) := by grind
+  rcases this with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ <;> omega
+
+theorem sixClosure {R H : Graph 6} (hc : connected R (allV 6)) (he : size R = 8)
+    (hr : subgraph R H) (hh : pathMaximal H) :
+    denseCore R 3 ∨ ∃ B, card B = 4 ∧ (∀ v, B v → deg R v ≤ 2) ∧ countIn R B ≤ 1 := by
+  have hmono : ∀ x, deg R x ≤ deg H x := by
+    intro x
+    apply cardMono
+    rintro v ⟨f,hf,hg⟩
+    exact ⟨f,hf,hr f hg⟩
+  by_cases h : ∃ x y, x ≠ y ∧ ¬adj H x y ∧ 3 ≤ deg H x
+  · left
+    obtain ⟨x,y,hxy,hna,hd⟩ := h
+    have hy : 1 ≤ deg H y := by
+      have hu : ∃ z, adj R y z := by
+        apply Classical.byContradiction
+        intro hn
+        have hp := propagate (T := fun z => z = y) (x := y) hc trivial rfl
+          (by rintro i j rfl _ _ hij; exact (hn ⟨j,hij⟩).elim)
+        exact hxy (hp x trivial)
+      obtain ⟨z,hz⟩ := hu
+      have hm := removeOneCard (X := neighbors R y) (x := z) hz
+      have hh' := hmono y
+      unfold deg at *
+      omega
+    have hb := sixNonedge hh hxy hna
+    let L := without (outside (neighbors H x)) x
+    have hl : card L = 2 := by
+      have h1 := cardOutside (neighbors H x)
+      have h2 := removeOneCard (X := outside (neighbors H x)) (x := x)
+        (fun ha => adjNe ha rfl)
+      unfold L
+      unfold deg at *
+      omega
+    have hu : ∀ v, L v → deg R v ≤ 1 := by
+      intro v hv
+      have hh' := sixNonedge hh hv.2.symm hv.1
+      have := hmono v
+      omega
+    have hs := sixCount hu
+    have ht : card (outside L) = 4 := by have := cardOutside L; omega
+    refine ⟨outside L,ht,?_⟩
+    unfold missing
+    rw [ht,show chooseTwo 4 = 6 by decide]
+    omega
+  right
+  have hk : ∃ e, ¬ H e := by
+    apply Classical.byContradiction
+    intro hn
+    apply hh.1
+    refine ⟨List.finRange 6,⟨?_,List.nodup_finRange _,fun _ _ => trivial,?_⟩,List.length_finRange⟩
+    · intro heq
+      have := List.length_finRange (n := 6)
+      simp [heq] at this
+    · intro e _
+      exact Classical.byContradiction (fun hne => hn ⟨e,hne⟩)
+  obtain ⟨e,hne⟩ := hk
+  let x := e.val.1
+  let y := e.val.2
+  have hxy : x ≠ y := by have := e.property; unfold x y; omega
+  have hna : ¬ adj H x y := by
+    intro ha
+    apply hne
+    apply edgeOfAdj ha
+    unfold onEdges x y edgeBetween
+    rw [dite_eq_left e.property]
+    exact List.mem_singleton.mpr rfl
+  have hdx : deg H x ≤ 2 := Nat.le_of_not_lt (fun hd => h ⟨x,y,hxy,hna,hd⟩)
+  let D := outside (neighbors H x)
+  have hd : 4 ≤ card D := by
+    have := cardOutside (neighbors H x)
+    unfold D
+    unfold deg at hdx
+    omega
+  let B := verts ((vertices D).take 4)
+  have hb : card B = 4 := by
+    unfold B
+    rw [cardList ((distinctVertices D).sublist (List.take_sublist 4 _)),List.length_take]
+    exact Nat.min_eq_left hd
+  have hl : ∀ v, B v → deg R v ≤ 2 := by
+    intro v hv
+    have hv' : D v := vertexMem.mp (List.mem_of_mem_take hv)
+    apply Nat.le_trans (hmono v)
+    by_cases hvx : v = x
+    · exact hvx.symm ▸ hdx
+    exact Nat.le_of_not_lt (fun hh' => h ⟨v,x,hvx,fun hv => hv' (adjSym hv),hh'⟩)
+  refine ⟨B,hb,hl,?_⟩
+  have hs := sixCount hl
+  have hc' := sixCliqueCap R (outside B)
+  rw [show card (outside B) = 2 by have := cardOutside B; omega,show chooseTwo 2 = 1 by decide] at hc'
+  omega
+
+
+
+theorem pathSix : antiRamsey 6 [6] ≤ 7 := by
+  apply (threshold _ _ _).mpr
+  intro d h
+  apply Classical.byContradiction
+  intro hn
+  have ht : initialTrial d 3 := ⟨⟨by decide,by decide,h,hn⟩,by decide⟩
+  obtain ⟨R,hr,hc⟩ := pathConnected ht
+  have he : size R = 8 := (repSize hr).trans h
+  have hp : ¬ hasPath R (allV 6) 6 := fun h => hn (repCopy hr (copyPath h))
+  obtain ⟨q,⟨H,hs,hf,rfl⟩,hmax⟩ := attain
+    (fun k => ∃ H, subgraph R H ∧ ¬ hasPath H (allV 6) 6 ∧ size H = k)
+    (size (complete 6)) ⟨_,R,fun _ h => h,hp,rfl⟩ (by
+      rintro _ ⟨H,_,_,rfl⟩;exact sizeMono (fun _ _ => trivial))
+  have hh : pathMaximal H := by
+    refine ⟨hf,?_⟩
+    intro e hne
+    apply Classical.byContradiction
+    intro hneg
+    let J : Graph 6 := fun f => H f ∨ f = e
+    have hle := hmax _ ⟨J,fun f hf => Or.inl (hs f hf),hneg,rfl⟩
+    have hlt : size H < size J := by
+      apply lenSubset (List.nodup_cons.mpr ⟨fun h => hne ((memEdges e).mp h),edgeListNodup H⟩)
+        (r := edges J)
+      intro f h
+      exact (memEdges f).mpr ((List.mem_cons.mp h).elim Or.inr (fun g => Or.inl ((memEdges f).mp g)))
+    omega
+  rcases sixClosure hc he hs hh with hd|⟨B,hb,hl,hi⟩
+  · exact hn (denseCorePath (m := 3) (by decide) (by decide) hr (by rw [h];decide) hd)
+  exact hn (sixLowFour hr he hb hl hi)
 
 theorem coneCrossPull {A B : VSet (n+1)} (ha : ¬A (Fin.last n)) (hb : ¬B (Fin.last n)) :
     size (bipart (cone G) A B) ≤
@@ -1410,22 +1739,6 @@ theorem coneBipartite (hm : 4 ≤ m) (hr : rep c G)
 theorem inducedUniverse (G : Graph n) : induced G (allV n) = G := by
   funext e
   simp [induced,endsIn,allV]
-
-theorem conePullCard (S : VSet (n+1)) (hs : S (Fin.last n)) :
-    card (n := n) (fun x => S x.castSucc) + 1 = card S := by
-  let T : VSet n := fun x => S x.castSucc
-  have hn (x : Fin n) : x.castSucc ≠ Fin.last n := fun he => Nat.ne_of_lt x.isLt (congrArg Fin.val he)
-  have hd : (Fin.last n :: (vertices T).map Fin.castSucc).Nodup := by
-    refine List.nodup_cons.mpr ⟨?_,mappedDistinct (distinctVertices T)
-      (fun _ _ _ _ he => Fin.castSucc_inj.mp he)⟩
-    simp [hn]
-  have hl := lenAgree hd (distinctVertices S) (by
-    intro x
-    induction x using Fin.lastCases with
-    | last => simp [hs]
-    | cast i => simp [hn,T,Fin.castSucc_inj])
-  rw [List.length_cons,List.length_map] at hl
-  exact hl
 
 theorem coneStarCore (hm : 4 ≤ m) (hn : 2*m ≤ n)
     (hh : inH (cone G) (allV (n+1)) (2*m+1) 2) :
@@ -1609,22 +1922,645 @@ theorem onlyEquality (ht : initialTrial c m) (hm : 4 ≤ m) :
 
 def thinEdge (G : Graph n) (m : Nat) (x y : Fin n) := adj G x y ∧ common G x y ≤ m-4
 
+theorem contractOld {u v : Fin n} (hu : u ≠ y) (hv : v ≠ y) (h : adj G u v) :
+    adj (contract G x y) u v := by
+  obtain ⟨e,he,hg⟩ := h
+  exact ⟨e,he,fun h => ((pairEnds he).2.2 y h).elim
+    (fun h => hu h.symm) (fun h => hv h.symm),Or.inl hg⟩
+
+theorem contractRedirect {v : Fin n} (hxy : x ≠ y) (hv : v ≠ x) (h : adj G y v) :
+    adj (contract G x y) x v := by
+  obtain ⟨e,he⟩ := pairExists hv.symm
+  have hm : e ∈ edgeBetween x v := by simp [he]
+  refine ⟨e,hm,fun h' => ((pairEnds hm).2.2 y h').elim
+    (fun h' => hxy h'.symm) (adjNe h),Or.inr ?_⟩
+  rcases pairVertices hm with ⟨h1,h2⟩|⟨h1,h2⟩
+  · exact Or.inl ⟨h1,h2.symm ▸ h⟩
+  · exact Or.inr ⟨h2,h1.symm ▸ adjSym h⟩
+
+theorem contractConnected (hg : connected G (allV n)) (hxy : x ≠ y) :
+    connected (contract G x y) (without (allV n) y) := by
+  let B := without (allV n) y
+  obtain ⟨D,⟨hd,hc,hs⟩,hx⟩ := componentAt (contract G x y) (S := B) (x := x) ⟨trivial,hxy⟩
+  have hu := propagate hg (T := fun z => z = y ∨ D z) (x := x) trivial (Or.inr hx) (by
+    intro i j hi _ _ h
+    by_cases hj : j = y
+    · exact Or.inl hj
+    right
+    rcases hi with rfl|hi
+    · by_cases he : j = x
+      · exact he.symm ▸ hx
+      exact hs _ _ hx ⟨trivial,hj⟩ (contractRedirect hxy he h)
+    exact hs _ _ hi ⟨trivial,hj⟩ (contractOld (hd _ hi).2 hj h))
+  have he : D = B := by
+    funext i
+    exact propext ⟨hd i,fun h => (hu i trivial).resolve_left h.2⟩
+  rw [he] at hc
+  exact hc
+
+theorem inducedContract (G : Graph n) (x y : Fin n) :
+    induced (contract G x y) (without (allV n) y) = contract G x y := by
+  funext e
+  simp only [induced,contract,incident,endsIn,without,allV]
+  grind
+
+def redirected (G : Graph n) (x y : Fin n) : VSet n :=
+  fun z => adj G y z ∧ z ≠ x ∧ ¬adj G x z
+
+theorem contractPartition (G : Graph n) (x y : Fin n) (hxy : x ≠ y) :
+    ∀ e, contract G x y e ↔ (G e ∧ ¬incident e y) ∨
+      (incident e x ∧ redirected G x y (other x e)) := by
+  intro e
+  by_cases h : x = e.val.1
+  · subst x
+    have ha := e.property
+    have hn : e.val.1 ≠ e.val.2 := by omega
+    have hh : G e ↔ adj G e.val.1 e.val.2 := ⟨fun h => edgeAdj h,
+      fun h => edgeOfAdj h e (by simp [onEdges,edgeBetween,e.property])⟩
+    have ht : adj G y e.val.2 → y ≠ e.val.2 := fun h => adjNe h
+    simp only [contract,incident,redirected,other]
+    grind
+  by_cases h' : x = e.val.2
+  · subst x
+    have hh : G e ↔ adj G e.val.2 e.val.1 := ⟨fun h => adjSym (edgeAdj h),
+      fun h => edgeOfAdj (adjSym h) e (by simp [onEdges,edgeBetween,e.property])⟩
+    have ht : adj G y e.val.1 → y ≠ e.val.1 := fun h => adjNe h
+    have hs : adj G e.val.1 y ↔ adj G y e.val.1 := ⟨adjSym,adjSym⟩
+    simp only [contract,incident,redirected,other,ite_eq_right h]
+    grind
+  unfold contract incident
+  grind
+
+theorem contractCount (he : adj G x y) :
+    size G ≤ size (contract G x y) + common G x y + 1 ∧
+    card (redirected G x y) + 1 ≤ deg G y := by
+  let I : Graph n := fun e => G e ∧ ¬incident e y
+  let U : VSet n := fun z => adj G x z ∧ adj G y z
+  let T := redirected G x y
+  have hn : ¬T x := fun h => h.2.1 rfl
+  have hs := splitSize (contract G x y) I (fun e => incident e x ∧ T (other x e))
+    (contractPartition G x y (adjNe he)) (by
+      rintro e ⟨hg,_⟩ ⟨hx,h⟩
+      exact h.2.2 ⟨e,by simp [recover hx],hg⟩)
+  rw [starCount _ T hn] at hs
+  have hi := splitSize G I (fun e => G e ∧ incident e y) (by intro e;unfold I;grind)
+    (fun _ h h' => h.2 h'.2)
+  have hv := incidentBound G y
+  have hb : deg G y ≤ card T + common G x y + 1 := by
+    have hl := lenSubset (distinctVertices (neighbors G y)) (r := x :: vertices T ++ vertices U)
+      (by
+        intro z hz
+        simp only [List.mem_append,List.mem_cons,vertexMem,neighbors,T,redirected,U] at *
+        grind)
+    rw [List.length_append,List.length_cons] at hl
+    exact Nat.le_trans hl (by change card T + 1 + card U ≤ card T + card U + 1;omega)
+  constructor
+  · change size G ≤ size (contract G x y) + common G x y + 1
+    change size (contract G x y) = size I + card T at hs
+    omega
+  exact lenSubset (List.nodup_cons.mpr ⟨fun h => hn (vertexMem.mp h),distinctVertices T⟩)
+    (r := vertices (neighbors G y)) (by
+      intro z hz
+      rcases List.mem_cons.mp hz with rfl|hz
+      · exact vertexMem.mpr (adjSym he)
+      exact vertexMem.mpr (vertexMem.mp hz).1)
+
+theorem contractChange (he : adj G x y) (S : VSet n) :
+    countIn (contract G x y) S ≤ countIn G S + card (redirected G x y) := by
+  let T := redirected G x y
+  have hs := lenSubset (edgeListNodup (induced (contract G x y) S))
+    (r := edges (induced G S) ++ edges (fun e => incident e x ∧ T (other x e))) (by
+      intro e h
+      obtain ⟨hg,hS⟩ := (memEdges _).mp h
+      rcases (contractPartition G x y (adjNe he) e).mp hg with h|h
+      · exact List.mem_append.mpr (.inl ((memEdges _).mpr ⟨h.1,hS⟩))
+      exact List.mem_append.mpr (.inr ((memEdges _).mpr h)))
+  rw [List.length_append] at hs
+  change countIn (contract G x y) S ≤ countIn G S + size (fun e => incident e x ∧ T (other x e)) at hs
+  rw [starCount _ _ (fun h => h.2.1 rfl)] at hs
+  exact hs
+
+theorem contractOff {P : WalkList n} (hx : x ∉ P)
+    (h : linked (contract G x y) P) : linked G P := by
+  intro e he
+  rcases (h e he).2 with hg | h | h
+  · exact hg
+  · exact False.elim (hx (pathEnds he x (.inl h.1.symm)))
+  · exact False.elim (hx (pathEnds he x (.inr h.1.symm)))
+
+theorem contractTail {P : WalkList n} (h : linked (contract G x y) (x::P))
+    (hd : (x::P).Nodup) : ∃ z, (z = x ∨ z = y) ∧ linked G (z::P) := by
+  cases P with
+  | nil => exact ⟨x,.inl rfl,by simp [linked,subgraph,pathGraph,onEdges,pathEdges]⟩
+  | cons v P =>
+    have hl := contractOff (List.nodup_cons.mp hd).1 (linkSplit (P := [x]) h).2
+    have ht (z : Fin n) (ha : adj G z v) : linked G (z::v::P) :=
+      linkJoin (P := [z]) (by simp [linked,subgraph,pathGraph,onEdges,pathEdges]) hl rfl rfl ha
+    have ha := indexAdj (i := 0) (x := x) (y := v) h hd rfl rfl
+    have hn := adjNe ha
+    obtain ⟨e,he,hg⟩ := ha
+    rcases hg.2 with hg|hg|hg
+    · exact ⟨x,.inl rfl,ht _ ⟨e,he,hg⟩⟩
+    · refine ⟨y,.inr rfl,ht _ ?_⟩
+      rcases pairVertices he with ⟨_,h2⟩|⟨h1,_⟩
+      · exact h2 ▸ hg.2
+      exact False.elim (hn (hg.1.symm.trans h1))
+    · refine ⟨y,.inr rfl,ht _ ?_⟩
+      rcases pairVertices he with ⟨_,h2⟩|⟨h1,_⟩
+      · exact False.elim (hn (hg.1.symm.trans h2))
+      exact h1 ▸ adjSym hg.2
+
+theorem contractGlue {U V : WalkList n} {z : Fin n}
+    (hl : linked G (U++[z])) (hr : linked G (z::V)) (hd : (z::V).Nodup) :
+    linked G (U++z::V) := by
+  cases V with
+  | nil => exact hl
+  | cons v V =>
+    have ha := indexAdj (i := 0) (x := z) (y := v) hr hd rfl rfl
+    have hh := linkJoin hl (linkSplit (P := [z]) hr).2 (by simp) rfl ha
+    simpa using hh
+
+theorem contractLift {k : Nat} (hk : 0 < k) (he : adj G x y)
+    (hh : hasPath (contract G x y) (without (allV n) y) k) : hasPath G (allV n) k := by
+  obtain ⟨P,⟨hne,hd,hs,hp⟩,hl⟩ := hh
+  by_cases hx : x ∈ P
+  · obtain ⟨U,V,rfl⟩ := List.mem_iff_append.mp hx
+    have hy : y ∉ U++x::V := fun h => (hs y h).2 rfl
+    have hr := (linkSplit hp).2
+    have hh : linked (contract G x y) (U++[x]) :=
+      (linkSplit (Q := V) (by simpa [linked,List.append_assoc] using hp :
+        linked (contract G x y) ((U++[x])++V))).1
+    have hu : (U++[x]).Nodup :=
+      (List.nodup_append.mp (show ((U++[x])++V).Nodup by simpa using hd)).1
+    have hu' : (x::U.reverse).Nodup := by simpa using (List.reverse_perm _).symm.nodup hu
+    obtain ⟨z,hz,hzl⟩ := contractTail
+      (show linked (contract G x y) (x::U.reverse) by simpa using linkReverse hh hu) hu'
+    obtain ⟨w,hw,hwr⟩ := contractTail hr (List.nodup_append.mp hd).2.1
+    simp only [List.nodup_append,List.nodup_cons,List.mem_append,List.mem_cons] at hd hy
+    have hz' : (z::U.reverse).Nodup := by simp only [List.nodup_cons,List.mem_reverse];grind
+    have hw' : (w::V).Nodup := by simp only [List.nodup_cons];grind
+    have hzl' : linked G (U++[z]) := by simpa using linkReverse hzl hz'
+    by_cases heq : z = w
+    · subst z
+      exact ⟨U++w::V,⟨by simp,by simp only [List.nodup_append,List.nodup_cons,List.mem_cons];grind,
+        fun _ _ => trivial,contractGlue hzl' hwr hw'⟩,by simpa using hl⟩
+    have ha : adj G z w := by have hh := adjSym he;grind
+    have hs := linkJoin hzl' hwr (by simp) rfl ha
+    refine pathLengthDown (P := (U++[z])++w::V) ⟨by simp,?_,fun _ _ => trivial,hs⟩ hk ?_
+    · simp only [List.nodup_append,List.nodup_cons,List.mem_append,List.mem_cons,List.not_mem_nil,
+        List.nodup_nil]
+      grind
+    · simp at hl ⊢;omega
+  exact ⟨P,⟨hne,hd,fun _ _ => trivial,contractOff hx hp⟩,hl⟩
+
 theorem afterContraction (ht : equalityTrial c m) (hr : rep c G) (hg : connected G (allV n))
     (he : thinEdge G m x y) :
     let H := contract G x y
     let B := without (allV n) y
     connected H B ∧ ¬ hasPath H B (2*m) ∧ L m (n-1)+2 < countIn H B ∧
-    stability n (2*m+1) < countIn H B + (n-1) := by sorry
+    stability n (2*m+1) < countIn H B + (n-1) := by
+  have hm := ht.2.1
+  have hn := ht.2.2.1
+  have hn' : 2*m ≤ n-1 := by omega
+  have hc := (contractCount he.1).1
+  have hf := he.2
+  rw [repSize hr,ht.2.2.2,linearStep (by omega) (by omega)] at hc
+  have hs : L m (n-1)+2 < countIn (contract G x y) (without (allV n) y) := by
+    rw [countIn,inducedContract]
+    omega
+  refine ⟨contractConnected hg (adjNe he.1),fun h => ht.1.1.2.2.2
+    (repCopy hr (copyPath (contractLift (by omega) he.1 h))),hs,?_⟩
+  have hh := stabilityLinear hm hn'
+  rw [show n-1+1 = n by omega] at hh
+  unfold stability
+  rw [show (2*m+1-1)/2 = m by omega,hh]
+  have hd := differenceC (by omega) hn'
+  have ht' := Nat.mul_le_mul_left (m-4) (show 5*m-5 ≤ 2*(n-1) by omega)
+  rw [show m-2=m-4+2 by omega,Nat.add_mul,Nat.add_mul,
+    show 5*m-3=5*m-5+2 by omega,Nat.mul_add,Nat.mul_two] at hd
+  unfold C at hd
+  unfold h
+  rw [show 2*m+1-3=2*m-2 by omega]
+  omega
+
+theorem coneAdjCast : adj (cone G) x.castSucc y.castSucc ↔ adj G x y := by
+  constructor
+  · rintro ⟨e,he,h|⟨u,v,hu,hv,ha⟩⟩
+    · exact False.elim (((pairEnds he).2.2 _ h).elim
+        (fun h => coneNotLast _ h.symm) (fun h => coneNotLast _ h.symm))
+    rcases pairVertices he with ⟨hx,hy⟩|⟨hy,hx⟩
+    · rw [Fin.castSucc_inj.mp (hx.symm.trans hu),Fin.castSucc_inj.mp (hy.symm.trans hv)]
+      exact ha
+    rw [Fin.castSucc_inj.mp (hx.symm.trans hv),Fin.castSucc_inj.mp (hy.symm.trans hu)]
+    exact adjSym ha
+  intro ha
+  obtain ⟨e,he⟩ := pairExists (show x.castSucc ≠ y.castSucc from
+    fun h => adjNe ha (Fin.castSucc_inj.mp h))
+  have hm : e ∈ edgeBetween x.castSucc y.castSucc := by simp [he]
+  refine ⟨e,hm,Or.inr ?_⟩
+  rcases pairVertices hm with ⟨hx,hy⟩|⟨hy,hx⟩
+  · exact ⟨_,_,hx,hy,ha⟩
+  exact ⟨_,_,hy,hx,adjSym ha⟩
+
+theorem coneContractEdge (e : Edge n) :
+    contract (cone G) x.castSucc y.castSucc (coneEdge e) ↔ contract G x y e := by
+  unfold contract
+  rw [coneOldEdge]
+  simp [incident,coneEdge,coneAdjCast,Fin.castSucc_inj]
+
+theorem coneContractCount (G : Graph n) (x y : Fin n) :
+    size (contract G x y) + (n-1) ≤ size (contract (cone G) x.castSucc y.castSucc) := by
+  let H := contract G x y
+  let J := contract (cone G) x.castSucc y.castSucc
+  obtain ⟨e,he⟩ := pairExists (coneNotLast y)
+  have hl := lenSubset (edgeListNodup (cone H)) (r := e :: edges J) (by
+    intro f hf
+    have h := (memEdges _).mp hf
+    by_cases hz : incident f (Fin.last n)
+    · by_cases hy : incident f y.castSucc
+      · have ht : other y.castSucc f = Fin.last n := by
+          have hn := coneNotLast y
+          unfold other
+          unfold incident at hy hz
+          split <;> grind
+        have hr := recover hy
+        rw [ht,he] at hr
+        exact List.mem_cons.mpr (.inl (List.cons.inj hr).1.symm)
+      exact List.mem_cons.mpr (.inr ((memEdges _).mpr ⟨hy,.inl (.inl hz)⟩))
+    obtain ⟨u,hu⟩ := conePullVertex (fun h' => hz (.inl h'.symm))
+    obtain ⟨v,hv⟩ := conePullVertex (fun h' => hz (.inr h'.symm))
+    have hlt : u.val < v.val := by
+      change u.castSucc.val < v.castSucc.val
+      rw [hu,hv];exact f.property
+    let g : Edge n := ⟨(u,v),hlt⟩
+    have hh : coneEdge g = f := Subtype.ext (Prod.ext hu hv)
+    rw [← hh] at h ⊢
+    exact List.mem_cons.mpr (.inr ((memEdges _).mpr
+      ((coneContractEdge g).mpr ((coneOldEdge g).mp h)))))
+  change size (cone H) ≤ size J + 1 at hl
+  rw [coneSize] at hl
+  change size H + (n-1) ≤ size J
+  have := y.isLt
+  omega
+
+theorem coneContractConnected {T : VSet (n+1)} (ht : T (Fin.last n))
+    (hy : ¬ T y.castSucc) :
+    connected (contract (cone G) x.castSucc y.castSucc) T := by
+  let J := contract (cone G) x.castSucc y.castSucc
+  obtain ⟨B,hb,hx⟩ := componentAt J ht
+  have he : T = B := by
+    funext v
+    apply propext
+    refine ⟨fun hv => ?_,hb.1 v⟩
+    by_cases h : Fin.last n = v
+    · exact h ▸ hx
+    obtain ⟨e,he⟩ := pairExists h
+    have hm : e ∈ edgeBetween (Fin.last n) v := by simp [he]
+    exact hb.2.2 _ _ hx hv (contractOld (coneNotLast y).symm (fun h => hy (h ▸ hv))
+      ⟨e,hm,Or.inl (pairEnds hm).1⟩)
+  exact he.symm ▸ hb.2.1
+
+theorem coneContractTwo (hg : connected (contract G x y) (without (allV n) y)) (hn : 3 ≤ n) :
+    twoConnected (contract (cone G) x.castSucc y.castSucc)
+      (without (allV (n+1)) y.castSucc) := by
+  have hs := removeOneCard (X := allV (n+1)) (x := y.castSucc) trivial
+  rw [cardAll] at hs
+  refine ⟨by omega,coneContractConnected ⟨trivial,(coneNotLast y).symm⟩ (fun h => h.2 rfl),?_⟩
+  intro z _
+  by_cases h : Fin.last n = z
+  · subst z
+    obtain ⟨a,_,ha⟩ := hg.1
+    refine ⟨⟨a.castSucc,⟨trivial,fun h => ha (Fin.castSucc_inj.mp h)⟩,coneNotLast a⟩,?_⟩
+    intro i j hi hj
+    obtain ⟨u,rfl⟩ := conePullVertex hi.2
+    obtain ⟨v,rfl⟩ := conePullVertex hj.2
+    obtain ⟨p,hp,h1,h2⟩ := hg.2 u v ⟨trivial,fun h => hi.1.2 (h ▸ rfl)⟩
+      ⟨trivial,fun h => hj.1.2 (h ▸ rfl)⟩
+    refine ⟨p.map Fin.castSucc,⟨by simp [hp.1],mappedDistinct hp.2.1
+      (fun _ _ _ _ he => Fin.castSucc_inj.mp he),?_,?_⟩,
+      by simp [h1],by simp [h2]⟩
+    · intro w hw
+      obtain ⟨l,hl,rfl⟩ := List.mem_map.mp hw
+      exact ⟨⟨trivial,fun h => (hp.2.2.1 _ hl).2 (Fin.castSucc_inj.mp h)⟩,coneNotLast l⟩
+    intro e he
+    unfold pathGraph onEdges at he
+    rw [coneEdgePath] at he
+    obtain ⟨f,hf,rfl⟩ := List.mem_map.mp he
+    exact (coneContractEdge f).mpr (hp.2.2.2 _ hf)
+  exact coneContractConnected ⟨⟨trivial,(coneNotLast y).symm⟩,h⟩ (fun h => h.1.2 rfl)
+
+theorem coneContractCirc (hm : 4 ≤ m)
+    (hp : ¬hasPath (contract G x y) (without (allV n) y) (2*m)) :
+    circBelow (contract (cone G) x.castSucc y.castSucc)
+      (without (allV (n+1)) y.castSucc) (2*m+1) := by
+  let J := contract (cone G) x.castSucc y.castSucc
+  let B := without (allV (n+1)) y.castSucc
+  have short {p : WalkList (n+1)} (hd : p.Nodup) (hl : linked J p)
+      (hx : Fin.last n ∉ p) (hs : inside (verts p) B) : p.length < 2*m := by
+    obtain ⟨q,rfl⟩ := conePullWalk hx
+    rw [List.length_map]
+    apply Nat.lt_of_not_ge
+    intro h
+    apply hp
+    apply pathLengthDown _ (by omega) h
+    refine ⟨by intro he; simp [he] at h;omega,?_,?_,?_⟩
+    · simpa [List.Nodup,List.pairwise_map,Ne,Fin.castSucc_inj] using hd
+    · intro w hw
+      have h' := hs w.castSucc (List.mem_map.mpr ⟨_,hw,rfl⟩)
+      exact ⟨trivial,fun he => h'.2 (he ▸ rfl)⟩
+    intro e he
+    apply (coneContractEdge e).mp
+    apply hl
+    unfold pathGraph onEdges
+    rw [coneEdgePath]
+    exact List.mem_map.mpr ⟨e,he,rfl⟩
+  intro p h
+  have h' : cycleOn J (allV (n+1)) p := ⟨h.1,h.2.1,fun _ _ => trivial,h.2.2.2⟩
+  by_cases hx : Fin.last n ∈ p
+  · obtain ⟨q,hq,he,h1⟩ := cycleStart h' hx
+    obtain ⟨r,rfl⟩ := List.head?_eq_some_iff.mp h1
+    obtain ⟨hn,hd⟩ := List.nodup_cons.mp hq.2.1
+    have hl := (linkSplit (P := [Fin.last n]) (Q := r) hq.2.2.2).2
+    have := short hd hl hn (fun _ hr => h.2.2.1 _ (he.mem_iff.mpr (List.mem_cons.mpr (.inr hr))))
+    rw [he.length_eq,List.length_cons]
+    omega
+  have := short h.2.1 (openCycle h').1.2.2.2 hx h.2.2.1
+  omega
+
+theorem contractCore (hm : 4 ≤ m) (hn : 2*m < n)
+    (hh : inH (contract (cone G) x.castSucc y.castSucc)
+      (without (allV (n+1)) y.castSucc) (2*m+1) 2) :
+    ∃ S : VSet n, card S = 2*m-2 ∧ ∃ a, S a ∧
+      ∀ e, contract G x y e → ¬endsIn S e → incident e a := by
+  obtain ⟨A,B,hab,_,ha,hb,hg⟩ := hh
+  rw [inducedContract] at hg
+  have hlast : A (Fin.last n) := by
+    have hx : ∃ z, ¬B z ∧ z ≠ Fin.last n ∧ z ≠ y.castSucc := by
+      apply Classical.byContradiction
+      intro h
+      have hl : card (allV (n+1)) ≤ card B + 2 := by
+        apply lenSubset (distinctVertices _) (r := Fin.last n :: y.castSucc :: vertices B)
+        intro z _
+        simp only [List.mem_cons,vertexMem]
+        grind
+      rw [cardAll] at hl
+      omega
+    obtain ⟨z,ho,hx,hy⟩ := hx
+    obtain ⟨f,hf⟩ := pairExists hx
+    have h : f ∈ edgeBetween z (Fin.last n) := by simp [hf]
+    have hk := hg f ⟨fun hi => ((pairEnds h).2.2 _ hi).elim (fun h => hy h.symm)
+      (coneNotLast y),.inl (.inl (pairEnds h).2.1)⟩
+    have ha' : ¬A z := fun h => ho (hab z h)
+    unfold kopylovGraph endsIn meets at hk
+    rcases pairVertices h with ⟨h1,h2⟩|⟨h1,h2⟩ <;> simp_all
+  let T : VSet n := fun x => A x.castSucc
+  let S : VSet n := fun x => B x.castSucc
+  have ht : card T = 1 := by have := conePullCard A hlast;change card T+1 = card A at this;omega
+  have hs : card S = 2*m-2 := by
+    have := conePullCard B (hab _ hlast)
+    change card S+1 = card B at this
+    omega
+  obtain ⟨a,ha⟩ := cardPos (S := T) (by omega)
+  have hu (x : Fin n) (hx : T x) : a = x := by
+    apply Classical.byContradiction
+    intro h
+    have hl : 2 ≤ card T := lenSubset (l := [a,x]) (r := vertices T) (by simp [h])
+      (by intro v hv; simp at hv; rcases hv with rfl|rfl <;> simp [*])
+    omega
+  refine ⟨S,hs,a,hab _ ha,?_⟩
+  intro e he ho
+  let f : Edge (n+1) := ⟨(e.val.1.castSucc,e.val.2.castSucc),e.property⟩
+  have hk := hg f ((coneContractEdge e).mpr he)
+  rcases hk with h|h|h
+  · exact False.elim (ho h)
+  · exact Or.inl (hu _ h)
+  · exact Or.inr (hu _ h)
+
+theorem connectedNeighbor (hg : connected G S) (hn : 2 ≤ card S) (hx : S x) :
+    ∃ y, adj G x y := by
+  apply Classical.byContradiction
+  intro h
+  have hs := propagate hg (x := x) (T := fun z => z = x) hx rfl
+    (by rintro i j rfl _ _ hi; exact False.elim (h ⟨_,hi⟩))
+  have hle : card S ≤ 1 := lenSubset (distinctVertices _) (r := [x])
+    fun z hz => List.mem_singleton.mpr (hs z (vertexMem.mp hz))
+  omega
+
+theorem contractCoreLeaves (hg : connected (contract G x y) (without (allV n) y))
+    (hn : 3 ≤ n) {a : Fin n} (ha : S a)
+    (he : ∀ e, contract G x y e → ¬endsIn S e → incident e a) :
+    card (outside S) ≤ card (leaves (contract G x y) (without (allV n) y)) + 1 := by
+  have hs := removeOneCard (X := allV n) (x := y) trivial
+  rw [cardAll] at hs
+  apply lenSubset (distinctVertices (outside S))
+    (r := y :: vertices (leaves (contract G x y) (without (allV n) y)))
+  intro z hz
+  have hx := vertexMem.mp hz
+  rw [List.mem_cons,vertexMem]
+  by_cases hy : z = y
+  · exact .inl hy
+  right
+  have hc := connectedNeighbor hg (by omega) (x := z) ⟨trivial,hy⟩
+  have hu (w : Fin n) (hy : adj (contract G x y) z w) : w = a := by
+    obtain ⟨e,hm,hg⟩ := hy
+    have ho : ¬ endsIn S e := by
+      intro hh
+      apply hx
+      rcases (pairEnds hm).1 with h|h
+      · rw [h];exact hh.1
+      · rw [h];exact hh.2
+    rcases (pairEnds hm).2.2 a (he e hg ho) with h|h
+    · exact False.elim (hx (h ▸ ha))
+    exact h.symm
+  obtain ⟨w,hw⟩ := hc
+  refine ⟨⟨trivial,hy⟩,?_⟩
+  unfold degreeIn
+  rw [inducedContract]
+  apply lenAgree (distinctVertices (neighbors (contract G x y) z)) (r := [w]) (by simp)
+  intro z
+  rw [vertexMem,List.mem_singleton]
+  exact ⟨fun hz => (hu z hz).trans (hu w hw).symm,fun h => h.symm ▸ hw⟩
+
+theorem contractLowVertex (he : thinEdge G m x y)
+    (hl : 2 ≤ card (leaves (contract G x y) (without (allV n) y))) :
+    ∃ v, deg G v ≤ 2 ∧ (m = 4 → deg G v ≤ 1) := by
+  let T := leaves (contract G x y) (without (allV n) y)
+  have hz : ∃ z, T z ∧ z ≠ x := by
+    apply Classical.byContradiction
+    intro h
+    have hv : card T ≤ 1 := lenSubset (distinctVertices _) (r := [x]) (by
+      intro z hz
+      apply List.mem_singleton.mpr
+      exact Classical.byContradiction (fun h' => h ⟨_,vertexMem.mp hz,h'⟩))
+    exact absurd (show 2 ≤ card T from hl) (by omega)
+  obtain ⟨z,⟨⟨_,hz⟩,hd⟩,hx⟩ := hz
+  unfold degreeIn at hd
+  rw [inducedContract] at hd
+  let N := neighbors (contract G x y) z
+  have h1 : card N = 1 := hd
+  have h2 : deg G z ≤ card N + 1 := by
+    apply lenSubset (distinctVertices (neighbors G z)) (r := y::vertices N)
+    intro v hv
+    rw [List.mem_cons,vertexMem]
+    by_cases h : v = y
+    · exact .inl h
+    exact .inr (contractOld hz h (vertexMem.mp hv))
+  refine ⟨z,by omega,?_⟩
+  intro hm4
+  by_cases hy : adj G z y
+  · have hn : N x := adjSym (contractRedirect (adjNe he.1) hx (adjSym hy))
+    have hx' : ¬ adj G z x := by
+      intro h
+      have h3 : 1 ≤ common G x y := lenSubset (l := [z])
+        (r := vertices (fun v => adj G x v ∧ adj G y v)) (by simp) (by
+          intro v hv
+          obtain rfl := List.mem_singleton.mp hv
+          exact vertexMem.mpr ⟨adjSym h,adjSym hy⟩)
+      have := he.2
+      omega
+    apply lenSubset (distinctVertices (neighbors G z)) (r := [y])
+    intro v hv
+    apply List.mem_singleton.mpr
+    apply Classical.byContradiction
+    intro h
+    have ha := vertexMem.mp hv
+    have hv' : N v := contractOld hz h ha
+    have hne : v ≠ x := fun h' => hx' (h' ▸ ha)
+    have h3 : 2 ≤ card N := lenSubset (l := [v,x]) (r := vertices N) (by simp [hne]) (by
+      intro u hu
+      simp at hu
+      rcases hu with rfl|rfl <;> simp [*])
+    omega
+  rw [← h1]
+  exact cardMono (S := neighbors G z) (T := N) fun _ ha =>
+    contractOld hz (fun h => hy (h ▸ ha)) ha
 
 theorem contractionLeaves (ht : equalityTrial c m) (hr : rep c G) (hg : connected G (allV n))
     (he : thinEdge G m x y) :
     n-2*m+1 ≤ card (leaves (contract G x y) (without (allV n) y)) ∧
-    ∃ v, deg G v ≤ 2 ∧ (m = 4 → deg G v ≤ 1) := by sorry
+    ∃ v, deg G v ≤ 2 ∧ (m = 4 → deg G v ≤ 1) := by
+  have hm := ht.2.1
+  have hn := ht.2.2.1
+  obtain ⟨hc,hf,_,hs⟩ := afterContraction ht hr hg he
+  let T := without (allV (n+1)) y.castSucc
+  let J := contract (cone G) x.castSucc y.castSucc
+  have hT : card T = n := by
+    have h := removeOneCard (X := allV (n+1)) (x := y.castSucc) trivial
+    rw [cardAll] at h
+    exact Nat.succ.inj h
+  have ht' : 2*m+1 ≤ card T := by omega
+  have hi : stability (card T) (2*m+1) < countIn J T := by
+    rw [hT]
+    unfold countIn J T
+    rw [inducedContract]
+    rw [countIn,inducedContract] at hs
+    exact Nat.lt_of_lt_of_le hs (coneContractCount G x y)
+  have h2 := coneContractTwo hc (by omega)
+  have h := fklvStability h2 ht' (by omega) (by omega) (coneContractCirc hm hf) hi
+  unfold stability at hi
+  rw [show (2*m+1-1)/2 = m by omega] at hi h
+  rcases h with h|h
+  · obtain ⟨S,hS,a,ha,hg'⟩ := contractCore hm (by omega) h
+    have h' := contractCoreLeaves hc (by omega) ha hg'
+    have := cardOutside S
+    exact ⟨by omega,contractLowVertex he (by omega)⟩
+  have hb := fklvDense hm ht' h (Nat.lt_of_le_of_lt (Nat.le_max_right _ _) hi)
+  have h0 := coneBound hg ht.1.1.2.1 hm (fun h => ht.1.1.2.2.2 (repCopy hr (copyPath h)))
+  have hh := fklvLift hm trivial trivial (coneAdjCast.mpr he.1) h0.1 h2 h0.2.1 hb
+  exact False.elim (ht.1.1.2.2.2 (coneBipartite hm hr hh))
+
+theorem setAsideLeaves {p : WalkList n} (hs : ∀ z ∈ p, deg G z ≤ 1)
+    (hx : ∀ e, G e → ¬ incident e x) :
+    size G ≤ countIn G (outside (verts (x::p))) + p.length := by
+  let R (q : WalkList n) : Graph n := fun e => G e ∧ ∃ v ∈ q, incident e v
+  have h (q : WalkList n) (hq : ∀ v ∈ q, deg G v ≤ 1) : size (R q) ≤ q.length := by
+    induction q with
+    | nil => simp [R,size,edges]
+    | cons v q ih =>
+      let H : Graph n := fun e => G e ∧ incident e v
+      let J : Graph n := fun e => R q e ∧ ¬ incident e v
+      have he : size (R (v::q)) = size H + size J := by
+        apply splitSize
+        · intro e
+          simp only [R,H,J,List.mem_cons]
+          grind
+        intro e he hj
+        exact hj.2 he.2
+      have h1 : size H ≤ 1 := Nat.le_trans (incidentBound G v) (hq v (by simp))
+      have h2 : size J ≤ size (R q) := sizeMono (fun _ a => a.1)
+      have := ih (fun w hw => hq w (List.mem_cons_of_mem _ hw))
+      rw [he,List.length_cons]
+      omega
+  have he : size G = countIn G (outside (verts (x::p))) + size (R p) := by
+    apply splitSize
+    · intro e
+      have := hx e
+      simp only [R,induced,endsIn,outside,verts,List.mem_cons,incident] at *
+      grind
+    rintro e he ⟨_,v,hv,h⟩
+    rcases h with rfl|rfl
+    · exact he.2.1 (List.mem_cons_of_mem _ hv)
+    exact he.2.2 (List.mem_cons_of_mem _ hv)
+  rw [he]
+  exact Nat.add_le_add_left (h p hs) _
 
 theorem secondContraction (ht : equalityTrial c m) (hr : rep c G) (hg : connected G (allV n))
     (hl : deg G x ≤ 2) (h4 : m = 4 → deg G x ≤ 1) :
     ∃ v, thinEdge G m v x ∧ ∃ S, ¬ S x ∧ card S = 2*m-2 ∧
-      missing (contract G v x) S ≤ n-2*m+1 ∧ missing G S ≤ 2*m-6 := by sorry
+      missing (contract G v x) S ≤ n-2*m+1 ∧ missing G S ≤ 2*m-6 := by
+  have hm := ht.2.1
+  have hn := ht.1.1.2.1
+  obtain ⟨v,ha⟩ := connectedNeighbor hg (by rw [cardAll];omega) (x := x) trivial
+  have hlt : common G v x < deg G x :=
+    cardStrict (S := fun z => adj G v z ∧ adj G x z) (T := neighbors G x)
+      (x := v) (fun _ h => h.2) ha (fun h => adjNe h.1 rfl)
+  have he : thinEdge G m v x := ⟨adjSym ha,by
+    by_cases h : m = 4
+    · have := h4 h
+      omega
+    omega⟩
+  have hh := (contractionLeaves ht hr hg he).1
+  let H := contract G v x
+  let B := without (allV n) x
+  let k := n-2*m+1
+  let p := (vertices (leaves H B)).take k
+  have hd : p.Nodup := (distinctVertices _).sublist (List.take_sublist _ _)
+  have hp (z : Fin n) (hz : z ∈ p) : leaves H B z := vertexMem.mp (List.mem_of_mem_take hz)
+  have hx : x ∉ p := fun h => (hp x h).1.2 rfl
+  have hk : p.length = n-2*m+1 := by
+    unfold p
+    rw [List.length_take]
+    exact Nat.min_eq_left hh
+  let S := outside (verts (x::p))
+  have hS : card S = 2*m-2 := by
+    have hs := cardOutside (verts (x::p))
+    rw [cardList (List.nodup_cons.mpr ⟨hx,hd⟩),List.length_cons] at hs
+    unfold S
+    omega
+  refine ⟨v,he,S,fun hs => hs (List.mem_cons.mpr (.inl rfl)),hS,?_⟩
+  have hL : size H ≤ countIn H S + p.length := by
+    apply setAsideLeaves _ (fun _ h => h.1)
+    intro z hz
+    have h := (hp z hz).2
+    unfold degreeIn H B at h
+    rw [inducedContract] at h
+    exact Nat.le_of_eq h
+  obtain ⟨hc,ht'⟩ := contractCount he.1
+  rw [repSize hr,ht.1.1.2.2.1] at hc
+  unfold pathColors C at hc
+  have hu := contractChange he.1 S
+  change size (contract G v x) ≤ countIn (contract G v x) S + p.length at hL
+  unfold missing
+  rw [hS]
+  have hs := ht.1.2
+  unfold pathStart pairStart at hs
+  rw [ite_eq_right (show m ≠ 3 by omega)] at hs
+  constructor
+  · omega
+  by_cases hm4 : m = 4
+  · have := h4 hm4
+    omega
+  omega
 
 theorem triangleLower (ht : equalityTrial c m) (hr : rep c G) (hg : connected G (allV n))
     (he : adj G x y) : m-3 ≤ common G x y := by

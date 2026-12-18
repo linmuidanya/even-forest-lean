@@ -1,5 +1,5 @@
 import EvenForest.Lower
-import EvenForest.FKSS.Bound
+import EvenForest.HY
 
 namespace EvenForest
 open Classical
@@ -8,9 +8,161 @@ variable {n m : Nat}
 
 variable {F H : List Nat} {a b : Nat} {c : Coloring n} {G : Graph n}
 
--- External matching inputs CLT, FKSS, HY. Equations (1.1), (1.2).
+/- Spanning matching construction. Edges incident to exactly one of v,w
+   have color 0. The edge vw and the edges from u into the clique have
+   color 1. Every edge of the clique has its own fresh color. -/
+def tripleColor (u v w : Fin n) : Coloring n := fun e =>
+  if endsIn (outside (verts [u,v,w])) e then edgeCode e
+  else if incident e v ∧ incident e w then 1
+  else if incident e v ∨ incident e w then 0 else 1
+
+theorem triplePalette {u v w : Fin n} (huv : u ≠ v) (huw : u ≠ w) (hvw : v ≠ w) :
+    UsesColors (tripleColor u v w) = chooseTwo (n-3)+2 := by
+  let S := outside (verts [u,v,w])
+  have hs : card S = n-3 := by
+    have h := cardOutside (verts [u,v,w])
+    rw [cardList (by simp [huv,huw,hvw]),List.length_cons,List.length_cons,List.length_cons,
+      List.length_nil] at h
+    unfold S
+    omega
+  obtain ⟨e,he⟩ := pairExists huv
+  obtain ⟨f,hf⟩ := pairExists hvw
+  have h0 : tripleColor u v w e = 0 := by
+    have := pairVertices (e := e) (x := u) (y := v) (by simp [he])
+    simp only [tripleColor,endsIn,outside,verts,List.mem_cons,List.not_mem_nil,incident]
+    grind
+  have h1 : tripleColor u v w f = 1 := by
+    have := pairVertices (e := f) (x := v) (y := w) (by simp [hf])
+    simp only [tripleColor,endsIn,outside,verts,List.mem_cons,List.not_mem_nil,incident]
+    grind
+  let t := (edges (endsIn S)).map edgeCode
+  have ht : t.Nodup := mappedDistinct (edgeListNodup _) fun _ _ _ _ => edgeCodeInj
+  have hl (i : Nat) (hi : i ∈ t) : 2 ≤ i := by
+    obtain ⟨a,_,rfl⟩ := List.mem_map.mp hi
+    unfold edgeCode;omega
+  have hd : (0::1::t).Nodup := List.nodup_cons.mpr ⟨by
+    intro h
+    rcases List.mem_cons.mp h with h|h
+    · contradiction
+    have := hl _ h;omega, List.nodup_cons.mpr ⟨by intro h;have := hl _ h;omega,ht⟩⟩
+  rw [← paletteSize]
+  have heq : (colors (tripleColor u v w) (complete n)).length = (0::1::t).length := by
+    apply lenAgree (show (colors (tripleColor u v w) (complete n)).Nodup from distinctErase _) hd
+    intro i
+    rw [memColors,List.mem_cons,List.mem_cons]
+    constructor
+    · rintro ⟨a,_,rfl⟩
+      unfold tripleColor
+      split
+      · exact Or.inr (Or.inr (List.mem_map.mpr ⟨a,(memEdges _).mpr (by assumption),rfl⟩))
+      repeat' split
+      all_goals simp
+    rintro (rfl|rfl|hi)
+    · exact ⟨e,trivial,h0⟩
+    · exact ⟨f,trivial,h1⟩
+    obtain ⟨a,ha,rfl⟩ := List.mem_map.mp hi
+    have hn : endsIn (outside (verts [u,v,w])) a := (memEdges _).mp ha
+    exact ⟨a,trivial,by simp [tripleColor,hn]⟩
+  rw [heq,List.length_cons,List.length_cons]
+  have ht' : t.length = chooseTwo (n-3) := by
+    unfold t
+    rw [List.length_map]
+    exact (cliqueCount S).trans (congrArg chooseTwo hs)
+  rw [ht']
+
+theorem matchedEdge {ps : List (WalkList n)} (hl : ∀ p ∈ ps, p.length = 2)
+    (hd : ps.flatten.Nodup) {z : Fin n} (hz : z ∈ ps.flatten) :
+    ∃ e ∈ ps.flatMap pathEdges, incident e z ∧
+      ∀ f ∈ ps.flatMap pathEdges, incident f z → f = e := by
+  induction ps with
+  | nil => simp at hz
+  | cons p ps ih =>
+    have h := hl p (List.mem_cons_self ..)
+    have he : ∃ a b, p = [a,b] := by
+      match p with
+      | [] | [_] | _::_::_::_ => simp at h
+      | [a,b] => exact ⟨a,b,rfl⟩
+    obtain ⟨a,b,rfl⟩ := he
+    rw [List.flatten_cons,List.nodup_append] at hd
+    rw [List.flatten_cons,List.mem_append] at hz
+    have hne : a ≠ b := by simpa using hd.1
+    obtain ⟨e,he⟩ := pairExists hne
+    have he' : pathEdges [a,b] = [e] := by simp [pathEdges,he]
+    rw [List.flatMap_cons,he',List.singleton_append]
+    have hv := pairEnds (e := e) (x := a) (y := b) (by simp [he])
+    rcases hz with hz|hz
+    · refine ⟨e,List.mem_cons_self ..,?_,?_⟩
+      · simp at hz;grind
+      intro f hf hi
+      rcases List.mem_cons.mp hf with heq|hf
+      · exact heq
+      obtain ⟨q,hq,hf'⟩ := List.mem_flatMap.mp hf
+      exact False.elim (hd.2.2 z hz z (List.mem_flatten.mpr ⟨q,hq,pathEnds hf' z hi⟩) rfl)
+    obtain ⟨f,hf,hi,hu⟩ := ih (fun q hq => hl _ (List.mem_cons_of_mem _ hq)) hd.2.1 hz
+    refine ⟨f,List.mem_cons_of_mem _ hf,hi,?_⟩
+    intro g hg hi'
+    rcases List.mem_cons.mp hg with rfl|hg
+    · exact False.elim (hd.2.2 z (by have := hv.2.2 z hi';simp;assumption) z hz rfl)
+    exact hu _ hg hi'
+
+theorem tripleAvoid {u v w : Fin (2*m)} (huv : u ≠ v) (huw : u ≠ w) (hvw : v ≠ w) :
+    avoids (tripleColor u v w) (matching m) := by
+  rintro ⟨ps,⟨hl,hd⟩,hc⟩
+  have hf : ps.flatten.length = 2*m := by rw [List.length_flatten,hl,matchingSum]
+  have hp : ∀ p ∈ ps, p.length = 2 := by
+    have ht : ps.length = m := by simpa [matching] using congrArg List.length hl
+    apply List.map_eq_replicate_iff.mp
+    rw [ht];exact hl
+  have hfull : ∀ z : Fin (2*m), z ∈ ps.flatten := by
+    intro z
+    apply Classical.byContradiction
+    intro hn
+    have := lenSubset (List.nodup_cons.mpr ⟨hn,hd⟩) (r := List.finRange (2*m))
+      fun _ _ => List.mem_finRange _
+    rw [List.length_cons,hf,List.length_finRange] at this
+    omega
+  obtain ⟨e,he,hev,he'⟩ := matchedEdge hp hd (hfull v)
+  obtain ⟨f,hf,hfw,hf'⟩ := matchedEdge hp hd (hfull w)
+  have ha {g : Edge (2*m)} (h : incident g u ∨ incident g v ∨ incident g w) :
+      ¬ endsIn (outside (verts [u,v,w])) g := by
+    simp only [incident] at h
+    simp only [endsIn,outside,verts,List.mem_cons,List.not_mem_nil]
+    grind
+  by_cases h : e = f
+  · subst f
+    obtain ⟨g,hg,hgu,_⟩ := matchedEdge hp hd (hfull u)
+    have hn : g ≠ e := by
+      intro heq
+      subst g
+      unfold incident at hev hfw hgu
+      grind
+    have hgv : ¬incident g v := fun h => hn (he' g hg h)
+    have hgw : ¬incident g w := fun h => hn (hf' g hg h)
+    apply hn
+    apply injectList hc hg he
+    simp [tripleColor,ha (Or.inl hgu),ha (Or.inr (Or.inl hev)),hev,hfw,hgv,hgw]
+  have hew : ¬incident e w := fun hew => h (hf' e he hew)
+  have hfv : ¬incident f v := fun hfv => h (he' f hf hfv).symm
+  apply h
+  apply injectList hc he hf
+  simp [tripleColor,ha (Or.inr (Or.inl hev)),ha (Or.inr (Or.inr hfw)),hev,hfw,hew,hfv]
+
+theorem spanningMatchingLower (hm : 3 ≤ m) :
+    K m + 1 ≤ antiRamsey (2*m) (matching m) := by
+  let u : Fin (2*m) := ⟨0,by omega⟩
+  let v : Fin (2*m) := ⟨1,by omega⟩
+  let w : Fin (2*m) := ⟨2,by omega⟩
+  have huv : u ≠ v := by simp [u,v]
+  have huw : u ≠ w := by simp [u,w]
+  have hvw : v ≠ w := by simp [v,w]
+  have h := arWitness (tripleAvoid huv huw hvw)
+  rw [triplePalette huv huw hvw] at h
+  exact h
+
+-- The matching formulas of CLT, FKSS and HY. Equations (1.1), (1.2).
 theorem matchingSpanning (hm : 3 ≤ m) :
-    antiRamsey (2*m) (matching m) = max (K m+1) (L m (2*m)) := by sorry
+    antiRamsey (2*m) (matching m) = max (K m+1) (L m (2*m)) :=
+  HY.matchingSpanningProof hm HY.hyBase (spanningMatchingLower hm)
 
 -- Internal elementary cases and conversion to the original API.
 def oppositePairs : Coloring 4 := fun e =>
@@ -222,8 +374,5 @@ theorem antiRamsey_matching (n m : Nat) (hm : 2 ≤ m) (hn : 2*m ≤ n) :
   rw [matchingNonspanning hm' (by omega)]
   simp [matchingValue,h,he]
 
--- External FGLX, Theorem 10 as used at m = 4.
-theorem fangTwoFours (hn : 8 ≤ n) :
-    antiRamsey n [4,4] = max (C 4) (L 4 n) := by sorry
 end
 end EvenForest
