@@ -1,15 +1,18 @@
-import EvenForest.Stability
+import EvenForest.CycleUpper
 
-/-! The original inputs remain available here. These two stand-alone citations
-    and the numerical consequence are outside the proof of Theorem 1.1.
-    Import EvenForest.Main for the entirely checked proof. -/
+/-! The cycle anti-Ramsey formula, four evaluations and Suzuki's forest criterion.
+    These results are proved independently of their use as citations in the paper.
+    The proof of Theorem 1.1 in EvenForest.Main does not import this module. -/
 namespace EvenForest
 
 variable {n k q r : Nat}
 
--- Montellano-Ballesteros and Neumann-Lara.
+-- Montellano-Ballesteros and Neumann-Lara, An Anti-Ramsey Theorem on Cycles
+-- (2005), doi 10.1007/s00373-005-0619-y. Their forcing threshold is one
+-- more than the maximum number of colors in an avoiding coloring here.
 theorem cycleFormula (hk : 3 ≤ k) (hn : k ≤ n) (hd : n = q*(k-1)+r) (hr : r < k-1) :
-    cycleAR n k = q*chooseTwo (k-1)+chooseTwo r + (n+k-2)/(k-1) - 1 := by sorry
+    cycleAR n k = q*chooseTwo (k-1)+chooseTwo r + (n+k-2)/(k-1) - 1 := by
+  exact (CycleBound.exactValue n hk).trans (CycleBound.valFormula hk hn hd hr)
 
 -- Exceptional orders, lines 1191–1216 and 1342–1377.
 theorem cycleSmallValues :

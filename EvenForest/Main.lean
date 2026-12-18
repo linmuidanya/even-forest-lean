@@ -79,4 +79,33 @@ theorem classification_expanded (n m : Nat) (F : List Nat)
   rw [hL]
   simp only [matching,C,chooseTwo,Nat.sub_sub]
 
+/-- The numerical answer is attained by an avoiding coloring and bounds
+    every such coloring. This form does not use the maximum scan in its type. -/
+theorem classification_maximum (n m : Nat) (F : List Nat)
+    (hf : IsEvenLinearForest F) (hs : F.sum = 2*m) (hn : 2*m ≤ n) :
+    let q := if 2 ∈ F then matchingValue n m else max (C m) (L m n)
+    (∃ c : Coloring n, UsesColors c = q ∧ ¬ HasRainbowCopy c F) ∧
+    (∀ c : Coloring n, ¬ HasRainbowCopy c F → UsesColors c ≤ q) := by
+  intro q
+  have he : antiRamsey n F = q := antiRamsey_even_linear_forest n m F hf hs hn
+  have hu : ∀ c : Coloring n, avoids c F → UsesColors c ≤ q := arBound.mp (Nat.le_of_eq he)
+  refine ⟨?_,hu⟩
+  have hm : 2 ≤ m := by
+    have := sumLower (F := F) (k := 2) fun i hi => (hf.2 i hi).1
+    have := hf.1
+    omega
+  have hq : 0 < q := by
+    have hk := cliqueKLower hm hn hs fun k hk => (hf.2 k hk).1
+    unfold K at hk
+    omega
+  apply Classical.byContradiction
+  intro h
+  have hlt : antiRamsey n F ≤ q-1 := by
+    apply arBound.mpr
+    intro c hc
+    have hne : UsesColors c ≠ q := fun hq => h ⟨c,hq,hc⟩
+    have := hu c hc
+    omega
+  omega
+
 end EvenForest
