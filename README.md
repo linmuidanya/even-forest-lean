@@ -1,60 +1,55 @@
-# Even linear forests in Lean 4
+# Anti-Ramsey numbers of even-order linear forests
 
-Partial Lean formalization for Duo-Lei Wang's *Anti-Ramsey Numbers of Linear Forests
-with Even-Order Paths*. The [coverage map](COVERAGE.md) follows the later 39-page
-checking manuscript under its title *Anti-Ramsey Numbers of Disjoint Even-Order Paths*.
+Theorem 1.1 is proved in Lean 4.37.0. Both cases and the combined
+formula check without `sorryAx`. No Mathlib or other package is required.
 
-Run `lake build` at the project root with the pinned Lean 4.37.0 toolchain. No Mathlib or
-other package is required. Use `import EvenForest` for the original API and all modules.
+## Build and check
 
-## Verified scope
+```sh
+lake build EvenForest.Main
+lake build
+lake env lean Check.lean
+```
 
-The 199 original manuscript statements have **153 checked proofs**,
-**43 proofs depending on admissions**, **0 open internal proofs**
-and **3 admitted external inputs**. Across all 958 named theorems, 896
-check without `sorryAx`. The main theorem still depends on admissions. All definitions
-are admission-free. See [the proof ledger](COVERAGE.md#proof-ledger) for individual statuses.
+The first target builds the theorem without importing any admitted statements.
+The full build includes two additional citations in [Inputs](EvenForest/Inputs.lean)
+and emits two expected warnings. [Check.lean](Check.lean) checks the major
+results through the original public entry point and fails on any axiom other than
+`propext`, `Classical.choice` or `Quot.sound`.
 
-All internal statements have proof bodies. The remaining direct admissions are
-cited inputs. The partition formula and spanning criterion, both matching
-formulas, the two four-vertex paths, lower bounds in §2, vertex deletion,
-both two-edge cases, Lemmas 3.4, 3.5 and 4.2,
-and the appendix induction step check without admissions. For spanning hosts,
-`isolatedSpanning` proves Theorem 4.1 without a numerical matching formula.
-For every even forest containing an order-two component and having total order
-`2*m` with `m ≥ 3`, `isolatedPropagation` proves that the excess of the anti-Ramsey
-number over `L m n` cannot grow as the host order increases from `2*m` onward.
+## Theorem 1.1
 
-## Entry point
+[Main](EvenForest/Main.lean) proves the classification for a list of at least
+two even path orders with sum `2*m ≤ n`. Each order counts vertices.
+The anti-Ramsey number is the maximum number of colors avoiding a rainbow copy.
 
-The main result is [classification](EvenForest.lean). A list gives the orders in vertices
-of disjoint, non-induced paths. The anti-Ramsey number maximizes the colors used while
-avoiding a rainbow copy. The matching branch requires an actual entry 2 in that list.
-[Prelim](EvenForest/Prelim.lean) retains `antiRamsey_matching` with both host regimes.
-The original case theorems and combined formula remain in the root module.
-
-[LongPath](EvenForest/LongPath.lean) is shared. The no-isolated-edge branch uses
-[Appendix](EvenForest/Appendix.lean), [Cycles](EvenForest/Cycles.lean) and
-[Pairs](EvenForest/Pairs.lean). The isolated-edge branch uses
-[Spanning](EvenForest/Spanning.lean) and [Blocks](EvenForest/Blocks.lean).
-
-After building, save this check in a Lean file and run `lake env lean <file>`.
+* If an actual order-two component occurs, the value equals the anti-Ramsey
+  number of an `m`-edge matching. [Prelim](EvenForest/Prelim.lean) gives
+  the numerical formula for spanning and larger hosts. In particular the
+  two-edge values are 3 at order 4 and 1 at every larger order.
+* Otherwise the value is `max (C m) (L m n)`. The proof reduces to two paths
+  and uses the even-path argument of [Appendix A](EvenForest/Appendix.lean).
 
 ```lean
 import EvenForest
 open EvenForest
-#print axioms partitionFormula
-#print axioms spanningCriterion
-#print axioms kopylovCycle
-#print axioms matchingSpanning
-#print axioms matchingNonspanning
-#print axioms antiRamsey_matching
-#print axioms isolatedSpanning
-#print axioms forceLongPath
-#print axioms forceD
-#print axioms isolatedPropagation
-#print axioms twoEdgeClassification
-#print axioms classification  -- still includes sorryAx
-#eval [matchingValue 4 2, matchingValue 5 2, matchingValue 14 7,
-       matchingValue 15 7, matchingValue 17 8]  -- [3, 1, 57, 61, 82]
+
+#check classification
+#check antiRamsey_even_linear_forest
+#print axioms antiRamsey_no_isolated_edge
+#print axioms antiRamsey_has_isolated_edge
+#print axioms classification
+#print axioms antiRamsey_even_linear_forest
 ```
+
+## Scope
+
+The [coverage map](COVERAGE.md) follows version 4 of the 39-page
+*Anti-Ramsey Numbers of Disjoint Even-Order Paths*. It records a domain
+correction to `outsideSearch` and links each original statement to its proof.
+
+**196 of 199** original statements and **1032 of 1035** named
+theorems including helpers check without admissions. The two open citations are
+`cycleFormula` and `suzukiForest`. The numerical corollary `cycleSmallValues`
+depends on the first. None of these three occurs in the proof of the main theorem.
+All definitions are free of admissions.
