@@ -41,8 +41,119 @@ theorem faudreeSchelp (hk : 2 ≤ k) (hd : n = q*(k-1)+r) (hr : r < k-1) :
     exPath n k = q*chooseTwo (k-1)+chooseTwo r := by sorry
 
 -- §4.1 and Appendix A. Erdős–Gallai, Kopylov/BGLS, Ore.
+theorem egVertexDelete (G : Graph n) (S : VSet n) (x : Fin n) :
+    countIn G S ≤ countIn G (without S x) + degreeIn G S x := by
+  let I : Graph n := fun e => induced G S e ∧ incident e x
+  have hs : countIn G S = countIn G (without S x) + size I := by
+    apply splitSize
+    · intro e
+      unfold I induced endsIn without incident
+      grind
+    intro e h h'
+    have hh := h'.2
+    unfold induced endsIn without at h
+    unfold incident at hh
+    grind
+  rw [hs]
+  exact Nat.add_le_add_left (incidentBound _ _) _
+
+theorem egComponentSplit {B : VSet n} (hb : component (induced G S) (allV n) B)
+    (hs : inside B S) :
+    countIn G S = countIn G B + countIn G (diffV S B) ∧
+      card S = card B + card (diffV S B) := by
+  constructor
+  · apply splitSize
+    · intro e
+      constructor
+      · intro h
+        have ha := edgeAdj h
+        by_cases h1 : B e.val.1
+        · exact Or.inl ⟨h.1,h1,hb.2.2 _ _ h1 trivial ha⟩
+        exact Or.inr ⟨h.1,⟨h.2.1,h1⟩,h.2.2,fun h2 => h1 (hb.2.2 _ _ h2 trivial (adjSym ha))⟩
+      rintro (h|h)
+      · exact ⟨h.1,hs _ h.2.1,hs _ h.2.2⟩
+      exact ⟨h.1,h.2.1.1,h.2.2.1⟩
+    exact fun _ h h' => h'.2.1.2 h.2.1
+  change (vertices S).length = (vertices B).length + (vertices (diffV S B)).length
+  rw [← List.length_append]
+  refine lenAgree (distinctVertices _) (List.nodup_append.mpr
+    ⟨distinctVertices _,distinctVertices _,?_⟩) ?_
+  · rintro i hi j hj rfl
+    exact (vertexMem.mp hj).2 (vertexMem.mp hi)
+  intro v
+  simp [diffV]
+  have := hs v
+  grind
+
+theorem egHighComponent {B : VSet n}
+    (hb : component (induced G S) (allV n) B) (hs : inside B S)
+    (hl : ∀ P, pathOn G S P → P.length ≤ k)
+    (hd : ∀ x, S x → k ≤ 2 * degreeIn G S x) :
+    2*countIn G B + card B ≤ k * card B := by
+  obtain ⟨z,hz⟩ := hb.2.1.1
+  obtain ⟨P,hp⟩ := getLongest (induced G S) hz
+  have hlen : P.length ≤ k := hl P
+    ⟨hp.1.1,hp.1.2.1,fun v h => hs v (hp.1.2.2.1 v h),fun e h => (hp.1.2.2.2 e h).1⟩
+  have hh := List.head?_eq_some_head hp.1.1
+  have ht := List.getLast?_eq_some_getLast hp.1.1
+  have h1 := hd _ (hs _ (hp.1.2.2.1 _ (List.mem_of_head? hh)))
+  have h2 := hd _ (hs _ (hp.1.2.2.1 _ (List.mem_of_getLast? ht)))
+  unfold degreeIn at h1 h2
+  obtain ⟨Q,i,j,hq,he,hx,hy,ha⟩ := closeLongest hb hp hh ht (by omega)
+  have hle := longestSpans hb.2.1 hq hx hy ha
+  rw [← he.length_eq] at hle
+  have hmax : countIn G B ≤ chooseTwo (card B) := by
+    rw [← cliqueCount]
+    exact lenSubset (edgeListNodup (induced G B)) (r := edges (endsIn B))
+      (fun e h => (memEdges _).mpr ((memEdges _).mp h).2)
+  have hmul := Nat.mul_le_mul_right (card B) (show card B ≤ k by omega)
+  have hsq := twiceChoose (card B)
+  omega
+
+theorem egPathBound (hl : ∀ P, pathOn G S P → P.length ≤ k) :
+    2*countIn G S + card S ≤ k * card S := by
+  generalize he : card S = t
+  induction t using Nat.strongRecOn generalizing S with
+  | ind t ih =>
+    by_cases hem : t = 0
+    · have h : edges (induced G S) = [] := by
+        apply List.eq_nil_iff_forall_not_mem.mpr
+        intro e h
+        have hh : 0 < card S := List.length_pos_of_mem
+          (vertexMem.mpr ((memEdges _).mp h).2.1)
+        omega
+      simp [hem,countIn,size,h]
+    by_cases hlow : ∃ x, S x ∧ 2*degreeIn G S x < k
+    · obtain ⟨x,hx,hd⟩ := hlow
+      have hs : card (without S x)+1 = t := by
+        have hh : (x :: vertices (without S x)).Nodup := by simp [without,distinctVertices]
+        rw [← he]
+        exact lenAgree hh (distinctVertices S) (by intro v;simp [without];grind)
+      have hbound := ih (card (without S x)) (by omega) (S := without S x)
+        (fun _ hp => hl _ (pathWiden hp (fun _ h => h.1))) rfl
+      have hdel := egVertexDelete G S x
+      rw [← hs,Nat.mul_succ]
+      omega
+    obtain ⟨x,hx⟩ := cardPos (S := S) (by omega)
+    obtain ⟨B,hb,hbx⟩ := componentAt (induced G S) (S := allV n) (x := x) trivial
+    have hs : inside B S := by
+      apply propagate hb.2.1 hbx hx
+      rintro i j _ _ _ ⟨e,hm,_,h1,h2⟩
+      rcases (pairEnds hm).2.1 with rfl|rfl
+      · exact h1
+      exact h2
+    have hh := egHighComponent hb hs hl (fun z hz =>
+      Nat.le_of_not_gt (fun h => hlow ⟨z,hz,h⟩))
+    obtain ⟨h1,h2⟩ := egComponentSplit hb hs
+    have hpos : 0 < card B := List.length_pos_of_mem (vertexMem.mpr hbx)
+    have hbound := ih (card (diffV S B)) (by omega) (S := diffV S B)
+      (fun _ hp => hl _ (pathWiden hp (fun _ h => h.1))) rfl
+    rw [← he,h2,Nat.mul_add k]
+    omega
+
 theorem egPath {P : WalkList n} (hl : longest G S P) :
-    2*countIn G S + card S ≤ P.length * card S := by sorry
+    2*countIn G S + card S ≤ P.length * card S :=
+  egPathBound hl.2
 
 theorem egCycle {P : WalkList n} (hl : longestCycle G S P) :
     2*countIn G S ≤ P.length * (card S-1) := by sorry

@@ -1,4 +1,5 @@
 import EvenForest.Lower
+import EvenForest.FKSS.Bound
 
 namespace EvenForest
 open Classical
@@ -10,9 +11,6 @@ variable {F H : List Nat} {a b : Nat} {c : Coloring n} {G : Graph n}
 -- External matching inputs CLT, FKSS, HY. Equations (1.1), (1.2).
 theorem matchingSpanning (hm : 3 ≤ m) :
     antiRamsey (2*m) (matching m) = max (K m+1) (L m (2*m)) := by sorry
-
-theorem matchingNonspanning (hm : 3 ≤ m) (hn : 2*m < n) :
-    antiRamsey n (matching m) = max (K m) (L m n) := by sorry
 
 -- Internal elementary cases and conversion to the original API.
 def oppositePairs : Coloring 4 := fun e =>
@@ -125,6 +123,10 @@ theorem twoEdgesLarger (hn : 5 ≤ n) : antiRamsey n (matching 2) = 1 := by
       (by simp)
     exact h
 
+/-- FKSS, Theorem 1.1, with one subtracted from the forcing threshold. -/
+theorem matchingNonspanning (hm : 3 ≤ m) (hn : 2*m < n) :
+    antiRamsey n (matching m) = max (K m) (L m n) :=
+  FKSS.formula hm hn (twoEdgesLarger (by omega))
 
 def pairStart (m : Nat) := (5*m-1)/2
 def baseDegree (m : Nat) := if m%2 = 1 then m-2 else m/2-1

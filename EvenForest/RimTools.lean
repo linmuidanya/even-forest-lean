@@ -135,6 +135,51 @@ theorem insertCycle (hp : cycleOn G (allV n) P) (hx : x ∉ P) (he : cycleGraph 
     (show linked G [x] by simp [linked,subgraph,pathGraph,onEdges,pathEdges])
     hlast rfl (adjSym h2)
 
+theorem pathVertexConnected (hp : pathOn G (allV n) P) : connected G (verts P) := by
+  have hh := List.head?_eq_some_head hp.1
+  obtain ⟨T,ht,hx⟩ := componentAt G (S := verts P) (List.mem_of_head? hh)
+  have he : T = verts P := by
+    apply funext
+    intro y
+    apply propext
+    refine ⟨ht.1 _,fun hy => ?_⟩
+    obtain ⟨U,V,h⟩ := List.mem_iff_append.mp hy
+    have he' : P = (U ++ [y]) ++ V := by simp [h]
+    have hne : U ++ [y] ≠ [] := by simp
+    have h1 := List.head?_eq_some_head hne
+    have h2 : (U ++ [y]).head? = P.head? := by
+      rw [he',List.head?_append (l := U++[y]),h1];rfl
+    have hs : pathOn G (verts P) (U ++ [y]) := by
+      rw [he'] at hp ⊢
+      exact ⟨hne,(List.nodup_append.mp hp.2.1).1,fun _ hu =>
+        List.mem_append.mpr (Or.inl hu),(linkSplit (P := U++[y]) (G := G) hp.2.2.2).1⟩
+    exact pathPropagate hs (h2.trans hh) (by simp) hx
+      (fun i j hi _ hj => ht.2.2 i j hi hj)
+  rw [← he]
+  exact ht.2.1
+
+theorem cycleVertexTwoConnected (hp : cycleOn G (allV n) P) :
+    twoConnected G (verts P) := by
+  refine ⟨by rw [cardList hp.2.1];exact hp.1,pathVertexConnected (openCycle hp).1,?_⟩
+  intro x hx
+  obtain ⟨Q,hq,hperm,hh⟩ := cycleStart hp hx
+  obtain ⟨t,rfl⟩ := List.head?_eq_some_iff.mp hh
+  obtain ⟨hne,hd⟩ := List.nodup_cons.mp hq.2.1
+  have hlen := hperm.length_eq
+  have ht : t ≠ [] := by
+    have := hp.1
+    intro h
+    rw [h,List.length_cons,List.length_nil] at hlen
+    omega
+  have he : without (verts P) x = verts t := by
+    apply funext
+    intro y
+    apply propext
+    simp only [without,verts,hperm.mem_iff,List.mem_cons]
+    grind
+  rw [he]
+  exact pathVertexConnected ⟨ht,hd,fun _ _ => trivial,
+    (linkSplit (G := G) (P := [x]) hq.2.2.2).2⟩
 
 end
 end EvenForest
