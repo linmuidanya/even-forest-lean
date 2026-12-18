@@ -1,0 +1,44 @@
+/* Reader styles on top of the plasTeX HTML5 and depgraph themes. */
+body { color: #192938; background: #fff; font-family: Georgia, "Times New Roman", serif; }
+div.content { line-height: 1.5; margin: 0; padding: 1rem; min-width: 0; }
+div.content-wrapper { width: min(100%, 46rem); margin: 0 auto; padding-bottom: 3rem; }
+div.titlepage { padding: 1.1rem 0; border-top: 3px solid #123b64; }
+div.titlepage h1 { font: 600 clamp(1.55rem, 5vw, 2.15rem)/1.14 Georgia, serif; color: #142d47; }
+div.titlepage .authors, .sources, .dependencies, nav.links, .proof_heading {
+  font: .88rem/1.5 system-ui, sans-serif;
+}
+a, a:visited { color: #164e89; text-decoration-thickness: .06em; text-underline-offset: .16em; }
+a:hover { color: #092545; }
+nav.links { display: flex; justify-content: center; flex-wrap: wrap; gap: .3rem 1.1rem;
+  border-block: 1px solid #c5d3df; padding: .85rem 0; }
+nav.links a:first-child { font-weight: 700; }
+.main-text > h1 { color: #183b5b; margin: 2rem 0 .9rem; font: 600 1.4rem/1.22 system-ui, sans-serif; }
+.main-text > div[class*="_thmwrapper"] {
+  border-top: 1px solid #dce3e9; margin-top: 1.6rem; padding: 1.15rem 0 0; scroll-margin: .6rem;
+}
+.main-text div[class$="_thmheading"] { display: flex; flex-wrap: wrap; align-items: baseline;
+  font: 600 .98rem/1.55 system-ui, sans-serif; color: #163652; }
+.main-text span[class$="_thmtitle"] { margin-right: .4rem; }
+.main-text span[class$="_thmtitle"]::before, .main-text span[class$="_thmtitle"]::after { content: ""; }
+.main-text div.thm_header_extras { color: #00754b; }
+.main-text div[class$="_thmheading"] .thm_header_hidden_extras { display: none; }
+.main-text div[class$="_thmcontent"], .main-text div.proof_content {
+  padding: 0; margin: .65rem 0; font-style: normal;
+}
+.sources, .dependencies { margin-top: .4rem; color: #516172; overflow-wrap: anywhere; }
+.sources a { font: .85rem/1.4 ui-monospace, monospace; }
+.sources a, .dependencies a { margin-left: .5rem; }
+.proof_wrapper { border-left: 2px solid #bacfe2; padding-left: 1rem; margin: .9rem 0 1.2rem; }
+div.proof_heading { color: #405875; }
+.displaymath, mjx-container[display="true"] { overflow-x: auto; max-width: 100%; }
+#Legend span.title { font: 600 .9rem system-ui, sans-serif; }
+#Legend dl { z-index: 5; max-width: min(90vw, 35rem); padding: 1rem; max-height: 70vh; overflow: auto; }
+header #doc_title { font-size: clamp(1.1rem,4vw,1.55rem); }
+#graph svg { cursor: grab; }
+#graph .node { cursor: pointer; }
+#statements a { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  div.content { padding: .8rem; }
+  .main-text div[class$="_thmheading"] { font-size: .9rem; }
+  .displaymath { font-size: .82rem; }
+}

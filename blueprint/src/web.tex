@@ -1,0 +1,400 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+\usepackage[dep_graph]{blueprint}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\home{https://github.com/linmuidanya/even-forest-lean/blob/main/THEOREM.md}
+\github{https://github.com/linmuidanya/even-forest-lean}
+\dochome{https://github.com/linmuidanya/even-forest-lean}
+\title{Anti-Ramsey numbers of disjoint even-order paths}
+\author{Lean blueprint for Theorem 1.1}
+\begin{document}
+\maketitle
+\section{Theorem 1.1}\label{statement}
+Let $P_t$ be a path on $t$ vertices. Write $mP_2$ for a matching of $m$ edges.
+All copies below are non-induced. An isolated edge is a whole component of order two.
+For example, on eight vertices the answers for $P_2\cup P_6$ and $P_4\cup P_4$ are $14$ and $16$.
+
+
+\begin{definition}[Forests and colors]\label{Forests}
+\lean{EvenForest.IsEvenLinearForest,EvenForest.HasRainbowCopy,EvenForest.antiRamsey}\leanok
+A forest $F$ is specified by a list of at least two positive even orders. A rainbow copy in $K_n$ consists of disjoint vertex lists of these lengths, with distinct colors on all consecutive pairs across all lists. Write $\mathrm{ar}(n,F)$ for the largest number of colors used by an edge-coloring avoiding such a copy.
+\end{definition}
+
+\begin{definition}[The three bounds]\label{Terms}
+\lean{EvenForest.K,EvenForest.C,EvenForest.L}\leanok
+Write $B(t)=\binom{t}{2}$, $K_m=B(2m-3)+1$, $C_m=B(2m-2)+1$ and $L_m(n)=(m-2)n-B(m-1)+1$. For $m\ge 2$ and $n\ge 2m$, the subtraction in $L_m$ is nonnegative.
+\end{definition}
+
+\begin{theorem}[Theorem 1.1 of the paper]\label{Comparison}
+\lean{EvenForest.classification}\leanok
+If $F$ has $2m$ vertices and $n\ge 2m$, then \[\mathrm{ar}(n,F)=\begin{cases}\mathrm{ar}(n,mP_2)&\text{if a component is }P_2,\\ \max\{C_m,L_m(n)\}&\text{otherwise.}\end{cases}\]
+\end{theorem}
+\begin{proof}\leanok\uses{WithEdge,WithoutEdge}
+Split on the presence of an entry equal to two. The first branch compares $F$ with a matching. The second uses two longer paths. The comparison leaves the matching term symbolic.
+\end{proof}
+
+\begin{corollary}[Numerical value and attainment]\label{Evaluation}
+\lean{EvenForest.antiRamsey_even_linear_forest,EvenForest.classification_maximum}\leanok
+Under the same hypotheses, substitute the matching formula below in the first branch. There is an avoiding coloring attaining the resulting number, and every avoiding coloring uses at most that many colors.
+\end{corollary}
+\begin{proof}\leanok\uses{Matching,WithEdge,WithoutEdge}
+Use the matching evaluation in the isolated-edge branch and the same equality as before in the other branch. The finite maximum is attained because an avoiding coloring exists. One color suffices to avoid a forest with at least two edges.
+\end{proof}
+
+\section{Common tools}\label{tools}
+
+\begin{definition}[Representatives]\label{Rep}
+\lean{EvenForest.rep,EvenForest.everyMin,EvenForest.connectedRep}\leanok
+A representative is a spanning subgraph with exactly one edge of each color used in $K_n$. A connected representative is an existence condition. The minimum-degree hypotheses below concern every representative. A host edge need not belong to a chosen representative.
+\end{definition}
+
+\begin{lemma}[Containment]\label{Inclusion}
+\lean{EvenForest.monotoneAR,EvenForest.sandwich}\leanok
+If $H$ is contained in $F$ and $F$ fits in the host, then $\mathrm{ar}(n,H)\le\mathrm{ar}(n,F)$. Every even-order path forest on $2m$ vertices contains $mP_2$ and is contained in $P_{2m}$.
+\end{lemma}
+\begin{proof}\leanok\uses{Forests}
+Any rainbow copy restricts to a rainbow subcopy. Take alternate edges on each even path to obtain the matching. Cut the long path into the prescribed consecutive lists for the other inclusion.
+\end{proof}
+
+\begin{lemma}[Deleting a vertex]\label{Deletion}
+\lean{EvenForest.deletionBound,EvenForest.deletionMin}\leanok
+In a coloring avoiding $F$ with $q$ colors, deleting a vertex loses at least $q-\mathrm{ar}(n-1,F)$ colors. Every representative has minimum degree at least this difference.
+\end{lemma}
+\begin{proof}\leanok\uses{Forests,Rep}
+Relabel the surviving complete host. It still avoids $F$. Each lost color must have its representative edge incident with the deleted vertex.
+\end{proof}
+
+\begin{lemma}[A long path in a representative]\label{LongPath}
+\lean{EvenForest.forceLongPath}\leanok
+For $m\ge3$ and $n\ge 2m$, if every representative has minimum degree at least $m-1$, some representative contains $P_{2m-1}$.
+\end{lemma}
+\begin{proof}\leanok\uses{Rep}
+Maximize the order of a component over all representatives. Exchanging the edge of a chosen host color excludes a small maximal component. A longest path in the resulting component has the required order.
+\end{proof}
+
+\begin{lemma}[Clique coloring]\label{Clique}
+\lean{EvenForest.cliqueCLower}\leanok
+For $m\ge2$, $n\ge 2m$ and a path forest on $2m$ vertices with all orders at least three, $\mathrm{ar}(n,F)\ge C_m$.
+\end{lemma}
+\begin{proof}\leanok\uses{Forests,Terms}
+Use distinct colors inside a clique of order $2m-2$ and one further color elsewhere. A copy needs at least two edges outside the clique, since a single edge covering both outside vertices would be an isolated edge.
+\end{proof}
+
+\begin{lemma}[Linear coloring]\label{Linear}
+\lean{EvenForest.linearLower}\leanok
+For $m\ge3$ and $n\ge 2m$, an even-order path forest on $2m$ vertices satisfies $\mathrm{ar}(n,F)\ge L_m(n)$.
+\end{lemma}
+\begin{proof}\leanok\uses{Inclusion,Terms}
+Give each edge meeting a fixed set of $m-2$ vertices its own color. Use one new color on the rest. Any matching of $m$ edges uses at least two of the latter edges.
+\end{proof}
+
+\section{A component of order two}\label{edge}
+Write $D_m=P_{2m-2}\cup P_2$. The spanning and nonspanning arguments for this pattern differ.
+
+\begin{lemma}[Reserve one edge]\label{Reserve}
+\lean{EvenForest.reserveEdge}\leanok
+An even-order path forest of order $2m$ with a $P_2$ component is contained in $D_m$ for $m\ge 2$.
+\end{lemma}
+\begin{proof}\leanok
+Reserve that component and cut $P_{2m-2}$ into the remaining orders. Reordering components does not affect copies.
+\end{proof}
+
+\begin{lemma}[Directed path and lift]\label{Orientation}
+\lean{EvenForest.directedBound,EvenForest.directedLift}\leanok
+For $m\ge3$, a loopless digraph on $m$ vertices without a directed path on $m-1$ vertices has at most $\lfloor(\mathrm{ar}(2m,mP_2)-m)/2\rfloor$ arcs. In a representative with an oriented perfect matching, a path of this order in the linking digraph gives a rainbow $D_m$.
+\end{lemma}
+\begin{proof}\leanok\uses{Linear,Rep,Switch}
+Count arcs by the longest directed path, using the matching lower bounds to compare the count. An arc from $i$ to $j$ joins the exit of pair $i$ to the entrance of pair $j$. Traverse the linked pairs and keep the omitted pair as the isolated edge.
+\end{proof}
+
+\begin{lemma}[Spanning pattern]\label{Spanning}
+\lean{EvenForest.spanningD}\leanok
+For $m\ge3$, $\mathrm{ar}(2m,D_m)\le\mathrm{ar}(2m,mP_2)$.
+\end{lemma}
+\begin{proof}\leanok\uses{Orientation}
+An excess color forces a rainbow perfect matching. Extend it to a representative with $q$ edges. Averaging over orientations gives at least $(q-m)/2$ linking arcs, forcing a directed path and hence the desired copy.
+\end{proof}
+
+\begin{lemma}[Spanning forest]\label{SpanForest}
+\lean{EvenForest.isolatedSpanning}\leanok
+For an even-order path forest $F$ of order $2m$ with an isolated edge, $\mathrm{ar}(2m,F)=\mathrm{ar}(2m,mP_2)$.
+\end{lemma}
+\begin{proof}\leanok\uses{Reserve,Spanning,Inclusion}
+For $m\ge3$ put $F$ between the matching and $D_m$ and use the spanning bound. For $m\le2$ the forest itself is a matching.
+\end{proof}
+
+\begin{lemma}[First linear value]\label{FirstHost}
+\lean{EvenForest.matchStart}\leanok
+For $m\ge3$ let $s$ be the first $n\ge2m$ with $\mathrm{ar}(n,mP_2)=L_m(n)$. It is $2m$ if $K_m+1\le L_m(2m)$, and otherwise $\max\{2m+1,\lceil(5m-7)/2\rceil\}$.
+\end{lemma}
+\begin{proof}\leanok\uses{LargerHost,Perfect}
+Test the perfect matching separately. Beyond $2m$, comparison of $K_m$ with $L_m(n)$ reduces to comparing $5m-7$ with $2n$.
+\end{proof}
+
+\begin{lemma}[Early nonspanning hosts]\label{Blocks}
+\lean{EvenForest.earlyD}\leanok
+For $m\ge3$ and $2m<n\le s$, $\mathrm{ar}(n,D_m)\le\max\{K_m,L_m(n)\}$.
+\end{lemma}
+\begin{proof}\leanok\uses{Circumference,Connected,Degree,LargerHost,Ore,Partition,Kopylov}
+For an avoiding coloring above the matching bound, use the partition criterion to find a connected representative. Analyze the block containing a longest cycle. Circumference and edge bounds exclude short and intermediate blocks, while the remaining case yields a copy.
+\end{proof}
+
+\begin{lemma}[Extending beyond the first host]\label{Extension}
+\lean{EvenForest.forceD,EvenForest.stepD}\leanok
+For $m\ge3$ and $n>2m$, minimum degree at least $m-1$ in every representative forces a rainbow $D_m$. Consequently for $n>s$ the upper bound $L_m(n-1)$ at order $n-1$ implies the bound $L_m(n)$ at order $n$.
+\end{lemma}
+\begin{proof}\leanok\uses{Deletion,FirstHost,LongPath}
+Find a representative path on $2m-1$ vertices. There are two outside vertices, so one can reserve their host edge and handle its color by replacing a path vertex when needed. For the induction, a counterexample would force the degree condition by deletion.
+\end{proof}
+
+\begin{lemma}[All larger hosts]\label{LargerD}
+\lean{EvenForest.nonspanningD}\leanok
+For $m\ge3$ and $n>2m$ we have $\mathrm{ar}(n,D_m)\le\max\{K_m,L_m(n)\}$.
+\end{lemma}
+\begin{proof}\leanok\uses{Blocks,Extension,Spanning,FirstHost}
+Use the early range through $s$, taking the spanning bound when $s=2m$. Induct above $s$ using the linear extension.
+\end{proof}
+
+\begin{theorem}[The isolated-edge branch]\label{WithEdge}
+\lean{EvenForest.isolatedForest,EvenForest.antiRamsey_has_isolated_edge}\leanok
+For $F$ as in Theorem 1.1 with a $P_2$ component, $\mathrm{ar}(n,F)=\mathrm{ar}(n,mP_2)$.
+\end{theorem}
+\begin{proof}\leanok\uses{LargerD,SpanForest,LargerHost,Reserve,Inclusion}
+Use the spanning forest result when $n=2m$. In a larger host with $m\ge3$, sandwich $F$ between the matching and $D_m$ and apply the nonspanning matching formula. For $m=2$ the comparison is an identity.
+\end{proof}
+
+\section{No component of order two}\label{pair}
+For $a,b\ge2$ with $a+b=m$, put $Q=P_{2a}\cup P_{2b}$ and $r=\lfloor(5m-1)/2\rfloor$.
+
+\begin{lemma}[Grouping components]\label{Grouping}
+\lean{EvenForest.splitExists,EvenForest.concatenate}\leanok
+If $F$ has no isolated edge, its components split into two groups of orders $2a$ and $2b$ with $2\le a\le b$. Then $Q$ contains $F$.
+\end{lemma}
+\begin{proof}\leanok\uses{Forests}
+Each component has order at least four. Separate one from the rest and order the two sums. Cut each of the two paths according to its group.
+\end{proof}
+
+\begin{lemma}[Splitting a long path]\label{Split}
+\lean{EvenForest.splitLongPath}\leanok
+If $n\ge 2m$ and every representative has minimum degree at least $m-1$, the coloring has a rainbow copy of $Q$.
+\end{lemma}
+\begin{proof}\leanok\uses{Inclusion,LongPath}
+Take a representative path of order $2m-1$. The possible attachments of outside vertices either permit insertion or force alternating positions. In the latter case use the two sides of the path and the available host colors.
+\end{proof}
+
+\begin{theorem}[One even path, Appendix A]\label{SinglePath}
+\lean{EvenForest.yuanEvenPath}\leanok
+For $m\ge3$ and $n\ge2m$, $\mathrm{ar}(n,P_{2m})=\max\{C_m,L_m(n)+1\}$.
+\end{theorem}
+\begin{proof}\leanok\uses{Clique,Connected,Degree,Deletion,Hall,Ore,Partition,Stability}
+The clique construction and a coloring using two colors off the distinguished set give the lower bounds. In the initial range, combine the partition and stability arguments with a choice of distinct attachments. Handle order six separately. For larger hosts, use deletion and longest paths.
+\end{proof}
+
+\begin{lemma}[Before the crossover]\label{SmallHost}
+\lean{EvenForest.pairClique}\leanok
+If $2m\le n<r$, then $\mathrm{ar}(n,Q)=C_m$.
+\end{lemma}
+\begin{proof}\leanok\uses{Grouping,Linear,SinglePath,Clique}
+Containment in a long path gives the upper bound from Appendix A. Here $L_m(n)+1\le C_m$, and the clique construction attains $C_m$.
+\end{proof}
+
+\begin{theorem}[Two paths of order four]\label{TwoFours}
+\lean{EvenForest.fangTwoFours}\leanok
+For $n\ge8$, $\mathrm{ar}(n,2P_4)=\max\{C_4,L_4(n)\}$.
+\end{theorem}
+\begin{proof}\leanok\uses{Clique,Deletion,LargerHost,Ore,Perfect,Split}
+At orders eight and nine use a rainbow four-edge matching and examine how its pairs can be joined. Use vertex deletion and the long-path argument for subsequent orders.
+\end{proof}
+
+\begin{lemma}[Critical host]\label{Critical}
+\lean{EvenForest.pairBase}\leanok
+For $m\ge5$, $\mathrm{ar}(r,Q)\le L_m(r)$.
+\end{lemma}
+\begin{proof}\leanok\uses{PathBound,SmallHost,Split,Stability,Kopylov,Woodall}
+Order the two path lengths. Deleting a vertex leads to the preceding clique range. The resulting degree bounds constrain a longest cycle and its attachments. Separate odd and even $m$, treating $5,6,7,9$ explicitly.
+\end{proof}
+
+\begin{lemma}[Induction for two paths]\label{Induction}
+\lean{EvenForest.pairStep}\leanok
+For $m\ge5$ and $n>r$, the bound $\mathrm{ar}(n-1,Q)\le L_m(n-1)$ implies $\mathrm{ar}(n,Q)\le L_m(n)$.
+\end{lemma}
+\begin{proof}\leanok\uses{Deletion,Split,Terms}
+If every deletion lost at least $m-1$ colors, every representative would satisfy the degree condition for splitting. Thus some deletion costs at most $m-2$, exactly the increment of $L_m$.
+\end{proof}
+
+\begin{theorem}[Two long components]\label{TwoPaths}
+\lean{EvenForest.twoPaths}\leanok
+For all $n\ge2m$, $\mathrm{ar}(n,Q)=\max\{C_m,L_m(n)\}$.
+\end{theorem}
+\begin{proof}\leanok\uses{Critical,Induction,TwoFours,SmallHost}
+Use the two colorings for the lower bound. The case $m=4$ is two copies of $P_4$. For $m\ge5$ the initial range, critical host and induction cover all orders.
+\end{proof}
+
+\begin{theorem}[The branch without isolated edges]\label{WithoutEdge}
+\lean{EvenForest.antiRamsey_no_isolated_edge}\leanok
+If $F$ satisfies Theorem 1.1 and has no $P_2$ component, then $\mathrm{ar}(n,F)=\max\{C_m,L_m(n)\}$.
+\end{theorem}
+\begin{proof}\leanok\uses{TwoPaths,Grouping,Clique,Linear,Inclusion}
+Grouping and monotonicity give the upper bound from the two-path theorem. Apply the clique and linear colorings directly to $F$ for the reverse inequality.
+\end{proof}
+
+\section{Evaluating the matching}\label{matching}
+These results give the numerical value of the matching term. The comparison in Theorem 1.1 uses the two forest branches directly. Individual matching bounds also enter intermediate arguments.
+
+\begin{lemma}[Two independent edges]\label{TwoEdges}
+\lean{EvenForest.twoEdgesFour,EvenForest.twoEdgesLarger}\leanok
+For $m=2$ the value is $3$ when $n=4$, and $1$ when $n\ge5$.
+\end{lemma}
+\begin{proof}\leanok\uses{Forests,Terms}
+Disjoint edges must agree in color. The six edges of $K_4$ fall into three opposite pairs. On at least five vertices any two incident edges have a common disjoint edge.
+\end{proof}
+
+\begin{theorem}[Perfect matchings]\label{Perfect}
+\lean{EvenForest.matchingSpanning}\leanok
+For $m\ge3$, $\mathrm{ar}(2m,mP_2)=\max\{K_m+1,L_m(2m)\}$.
+\end{theorem}
+\begin{proof}\leanok\uses{Linear,Rep}
+Use the spanning constructions for the lower bound. The perfect matching argument of Haas and Young is formalized with a separate finite base case.
+\end{proof}
+
+\begin{theorem}[Nonspanning matchings]\label{LargerHost}
+\lean{EvenForest.matchingNonspanning}\leanok
+For $m\ge3$ and $n>2m$, $\mathrm{ar}(n,mP_2)=\max\{K_m,L_m(n)\}$.
+\end{theorem}
+\begin{proof}\leanok\uses{Linear,Rep,TwoEdges}
+Use the clique and linear constructions. For the upper bound, induct from two edges. After choosing a rainbow matching of size $m-1$, removal of its colors leaves at least three free vertices for the edge count.
+\end{proof}
+
+\begin{lemma}[Spanning exceptions]\label{Switch}
+\lean{EvenForest.matchingBranches}\leanok
+For $3\le m\le6$, the spanning maximum is $L_m(2m)$. For $m\ge7$, it is $K_m+1$.
+\end{lemma}
+\begin{proof}\leanok\uses{Terms}
+Twice the difference $K_m+1-L_m(2m)$ equals $m^2-9m+16$. Check $3$ through $6$ directly. From $7$ onward this polynomial is positive and increasing.
+\end{proof}
+
+\begin{theorem}[Matching formula]\label{Matching}
+\lean{EvenForest.antiRamsey_matching}\leanok
+For all $m\ge2$ and $n\ge2m$, $\mathrm{ar}(n,mP_2)$ equals the five-case function $\mathrm{matchingValue}(n,m)$.
+\end{theorem}
+\begin{proof}\leanok\uses{LargerHost,Perfect,Switch,TwoEdges}
+Use the two exceptional values for $m=2$. For larger $m$ test $n=2m$ first. The spanning switch gives two cases, and the nonspanning formula gives the last.
+\end{proof}
+
+\section{Supporting results}\label{inputs}
+Here $N$ and $e$ count vertices and edges in the graph under consideration. The order of a path or cycle counts vertices.
+
+\begin{theorem}[Rainbow forest rank and connectivity]\label{Partition}
+\lean{EvenForest.partitionFormula,EvenForest.spanningCriterion}\leanok
+The maximum size of a rainbow forest is the minimum of $n-\lvert\mathcal{P}\rvert+c(\mathcal{P})$ over vertex partitions, where $c(\mathcal{P})$ counts distinct crossing colors. For $n\ge1$ a connected representative exists exactly when $c(\mathcal{P})\ge\lvert\mathcal{P}\rvert-1$ for every partition.
+\end{theorem}
+\begin{proof}\leanok\uses{Rep}
+Count forest edges inside parts and across them. For sufficiency, uncross tight partitions while thinning the edges, and take a spanning forest. Apply the rank criterion at size $n-1$.
+\end{proof}
+
+\begin{lemma}[Erdős and Gallai, paths]\label{Degree}
+\lean{EvenForest.egPath}\leanok
+A graph with longest path of order $p$ satisfies $2e\le (p-1)N$.
+\end{lemma}
+\begin{proof}\leanok
+Apply the path edge bound to the absence of a longer path.
+\end{proof}
+
+\begin{lemma}[Erdős and Gallai, cycles]\label{Circumference}
+\lean{EvenForest.egCycle}\leanok
+For a graph with a longest cycle of order $c$, $2e\le c(N-1)$.
+\end{lemma}
+\begin{proof}\leanok
+Apply the circumference bound with the length of a longest cycle.
+\end{proof}
+
+\begin{theorem}[Ore]\label{Ore}
+\lean{EvenForest.ore}\leanok
+If $N\ge3$ and the degree sum of every nonadjacent pair is at least $N$, the graph has a Hamilton cycle.
+\end{theorem}
+\begin{proof}\leanok
+Close a spanning path using the degree sum and a reversal at consecutive positions.
+\end{proof}
+
+\begin{theorem}[Hall]\label{Hall}
+\lean{EvenForest.hall}\leanok
+A finite indexed family has distinct representatives if the union over each subfamily has size at least the number of indices in that subfamily.
+\end{theorem}
+\begin{proof}\leanok
+Induct on the number of sets. A proper nonempty tight subfamily splits the problem. Otherwise choose a representative and use the slack in the remaining inequalities.
+\end{proof}
+
+Put $h(N,k,z)=B(k-z)+z(N+z-k)$. Write $H(N,k,z)$ for the graph formed from a clique of order $k-z$ by joining all other vertices to the same $z$ vertices in the clique.
+
+\begin{theorem}[Kopylov]\label{Kopylov}
+\lean{EvenForest.kopylovCycle}\leanok
+For a two-connected graph with $N\ge k\ge5$ and no cycle of order at least $k$, $e\le\max\{h(N,k,2),h(N,k,\lfloor(k-1)/2\rfloor)\}$.
+\end{theorem}
+\begin{proof}\leanok
+Saturate subject to the circumference restriction. Remove low-degree vertices and use the path-to-cycle lemma to control the remaining core.
+\end{proof}
+
+\begin{lemma}[Connected path bound]\label{Connected}
+\lean{EvenForest.connectedPathBound}\leanok
+If a connected graph has $N\ge p+1$, $p\ge4$ and no $P_{p+1}$, then $e\le\max\{h(N,p,1),h(N,p,\lfloor(p-1)/2\rfloor)\}$.
+\end{lemma}
+\begin{proof}\leanok\uses{Kopylov}
+Adjoin one universal vertex and apply the circumference bound to this two-connected graph. Subtract the new edges.
+\end{proof}
+
+\begin{theorem}[Woodall]\label{Woodall}
+\lean{EvenForest.woodall}\leanok
+For $k\ge3$, write $N=1+q(k-2)+r$ with $0\le r<k-2$. If all cycles have order below $k$, then $e\le qB(k-1)+B(r+1)$.
+\end{theorem}
+\begin{proof}\leanok\uses{Kopylov}
+Decompose along cut vertices and apply the two-connected edge bound in the large blocks.
+\end{proof}
+
+\begin{theorem}[Faudree and Schelp]\label{PathBound}
+\lean{EvenForest.faudreeSchelp}\leanok
+For $k\ge2$ and $N=q(k-1)+r$ with $0\le r<k-1$, the maximum number of edges without $P_k$ is $qB(k-1)+B(r)$.
+\end{theorem}
+\begin{proof}\leanok\uses{Woodall}
+Use disjoint cliques for attainment. For the upper bound adjoin a universal vertex and use the cycle bound.
+\end{proof}
+
+\begin{lemma}[FKLV density and lifting]\label{Density}
+\lean{EvenForest.fklvDense,EvenForest.fklvLift}\leanok
+Let $k=2t+1$ with $t\ge4$. A subgraph of $H(N,k,t)$ with $N\ge k$ and more than $h(N,k,t-1)$ edges contains disjoint sets of orders $t,t+1$ with at most $t-3$ missing cross edges. Such a configuration in an edge contraction lifts to the original graph when both graphs are two-connected and the original has circumference below $k$.
+\end{lemma}
+\begin{proof}\leanok
+Count missing cross edges for the density assertion. For the lift, analyze the contracted vertex and exclude an arrangement giving a long cycle.
+\end{proof}
+
+\begin{theorem}[Odd FKLV stability]\label{Stability}
+\lean{EvenForest.fklvStability}\leanok
+Let $N\ge k=2t+1\ge9$. A two-connected graph with circumference below $k$ and more than $\max\{h(N,k,3),h(N,k,t-1)\}$ edges is contained in $H(N,k,2)$ or $H(N,k,t)$.
+\end{theorem}
+\begin{proof}\leanok\uses{Density}
+Contract at a suitable low-degree vertex. Lift the dense configuration or keep a large core. At high minimum degree, analyze the equality case for a longest path.
+\end{proof}
+
+\section{Independent checks}\label{independent}
+The following cited results have checked proofs. The compiled comparison does not depend on either of them.
+
+\begin{theorem}[Suzuki's deletion criterion]\label{Suzuki}
+\lean{EvenForest.suzukiForest}\leanok
+The order of a complete colored graph minus the maximum rainbow forest size equals the largest number of components after deletion of a set of colors, less the number of colors deleted. The maximum ranges over all color sets.
+\end{theorem}
+\begin{proof}\leanok\uses{Partition}
+Delete all crossing colors of a tight partition for one inequality. For the reverse, use the component partition left by any deletion.
+\end{proof}
+
+\begin{theorem}[Montellano-Ballesteros and Neumann-Lara]\label{Cycles}
+\lean{EvenForest.cycleFormula,EvenForest.cycleSmallValues}\leanok
+For $n\ge k\ge3$ and $n=q(k-1)+r$ with $0\le r<k-1$, the maximum avoiding a rainbow cycle of order $k$ is $qB(k-1)+B(r)+\lceil n/(k-1)\rceil-1$. The values at $(11,8),(14,10),(17,12),(22,16)$ are $28,47,71,127$.
+\end{theorem}
+\begin{proof}\leanok\uses{Kopylov,Ore,Rep,Stability}
+Group the vertices for the construction. Induct on host order for the upper bound, separating triangles and controlling lost colors across a bridge. Substitute the four remainders for the small cases.
+\end{proof}
+\end{document}
