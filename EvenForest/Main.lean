@@ -61,4 +61,22 @@ theorem classification (n m : Nat) (F : List Nat)
   · exact antiRamsey_has_isolated_edge n m F hF hOrder hn (by assumption)
   exact antiRamsey_no_isolated_edge n m F hF hOrder hn (by assumption)
 
+/-- Read Theorem 1.1 with the component constraints and both branches expanded.
+    In particular the subtraction in the printed formula comes before the +1. -/
+theorem classification_expanded (n m : Nat) (F : List Nat)
+    (hk : 2 ≤ F.length) (he : ∀ k ∈ F, 2 ≤ k ∧ k % 2 = 0)
+    (hs : F.sum = 2*m) (hn : 2*m ≤ n) :
+    antiRamsey n F =
+      if 2 ∈ F then antiRamsey n (List.replicate m 2)
+      else max ((2*m-2)*(2*m-3)/2 + 1) ((m-2)*n - (m-1)*(m-2)/2 + 1) := by
+  rw [classification n m F ⟨hk,he⟩ hs hn]
+  have hb : chooseTwo (m-1) ≤ (m-2)*n := by
+    have := Nat.mul_le_mul_left (m-2) (show m-1 ≤ n by omega)
+    unfold chooseTwo
+    rw [Nat.mul_comm,Nat.sub_sub,show 1+1=2 by rfl]
+    omega
+  have hL : L m n = (m-2)*n - chooseTwo (m-1) + 1 := by unfold L; omega
+  rw [hL]
+  simp only [matching,C,chooseTwo,Nat.sub_sub]
+
 end EvenForest

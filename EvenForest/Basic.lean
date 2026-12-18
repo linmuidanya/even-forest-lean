@@ -3,8 +3,8 @@ import Lean
 /-!
 # Anti-Ramsey numbers of even-order linear forests
 
-Partial formalization. Throughout, (P_k) has (k) vertices.
-The host is the complete graph; all pattern copies are non-induced.
+Theorem 1.1 and both branches are proved in EvenForest.Main. Path order counts vertices.
+All pattern copies in the complete host are non-induced.
 -/
 
 namespace EvenForest
