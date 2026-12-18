@@ -1,4 +1,5 @@
 import EvenForest.Blocks
+import EvenForest.Stability
 
 namespace EvenForest
 
@@ -1012,65 +1013,6 @@ theorem pathConnected (ht : initialTrial c m) : connectedRep c := by
 def pathMaximal (G : Graph n) :=
   ¬ hasPath G (allV n) n ∧
     ∀ e, ¬ G e → hasPath (fun f => G f ∨ f = e) (allV n) n
-
-theorem sixCountStep {R : Graph n} {B : VSet n} {x : Fin n} (hx : B x) :
-    countIn R B + countIn R (outside (without B x)) ≤
-      countIn R (without B x) + countIn R (outside B) + deg R x := by
-  let D := without B x
-  let L : Graph n := fun e => R e ∧ incident e x ∧ endsIn B e
-  let M : Graph n := fun e => R e ∧ incident e x ∧ endsIn (outside D) e
-  have hl := splitSize (induced R B) (induced R D) L
-    (by unfold D L induced endsIn incident without; grind)
-    (by unfold D L induced endsIn incident without; grind)
-  have hm := splitSize (induced R (outside D)) (induced R (outside B)) M
-    (by unfold M D induced endsIn incident outside without; grind)
-    (by unfold M D induced endsIn incident outside without; grind)
-  have he := splitSize (fun e => R e ∧ incident e x) L M
-    (by unfold L M D endsIn incident outside without; grind)
-    (by
-      intro e
-      have h : e.val.1 ≠ e.val.2 := by have := e.property; omega
-      unfold L M D endsIn incident outside without
-      grind)
-  have hv := incidentBound R x
-  unfold countIn
-  unfold D at *
-  omega
-
-theorem sixCliqueCap (R : Graph n) (B : VSet n) :
-    countIn R B ≤ chooseTwo (card B) := by
-  rw [← cliqueCount]
-  apply lenSubset (edgeListNodup (induced R B)) (r := edges (endsIn B))
-  intro e he
-  exact (memEdges _).2 ((memEdges _).1 he).2
-
-theorem sixCount {R : Graph n} {B : VSet n} {k : Nat}
-    (hl : ∀ v, B v → deg R v ≤ k) :
-    size R + countIn R B ≤ countIn R (outside B) + k * card B := by
-  by_cases h : 0 < card B
-  · obtain ⟨x,hx⟩ := cardPos h
-    have hd := removeOneCard hx
-    have hst := sixCountStep (R := R) hx
-    have hi := sixCount (R := R) (B := without B x) (k := k) (fun v hv => hl v hv.1)
-    rw [← hd, Nat.mul_add, Nat.mul_one]
-    have := hl x hx
-    omega
-  · have hc : card B = 0 := by omega
-    have hz := sixCliqueCap R B
-    rw [hc] at hz
-    have h0 : chooseTwo 0 = 0 := by decide
-    have hm : induced R (outside B) = R := by
-      have hx : ∀ v, ¬ B v := by
-        intro v hv
-        have := removeOneCard hv
-        omega
-      funext e
-      simp [induced, outside, endsIn, hx]
-    unfold countIn at *
-    rw [hm]
-    omega
-termination_by card B
-decreasing_by omega
 
 theorem sixCountPair {R : Graph 6} {B : VSet 6} (he : size R = 8) (hb : card B = 4)
     (hl : ∀ v, B v → deg R v ≤ 2) {x y : Fin 6} (hx : B x) (hy : B y) (h : y ≠ x) :

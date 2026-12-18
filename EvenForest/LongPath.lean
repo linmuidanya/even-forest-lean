@@ -1,4 +1,4 @@
-import EvenForest.Inputs
+import EvenForest.Bounds
 import EvenForest.Outside
 import EvenForest.RimTools
 

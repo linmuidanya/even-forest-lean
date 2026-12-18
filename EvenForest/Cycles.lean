@@ -721,18 +721,6 @@ theorem oddObstruction (hc : critical c a b m) (ho : m%2 = 1) :
   have := minAt G x
   omega
 
--- Exceptional orders, lines 1191–1216 and 1342–1377.
-theorem cycleSmallValues :
-    cycleAR 11 8 = 28 ∧ cycleAR 14 10 = 47 ∧ cycleAR 17 12 = 71 ∧ cycleAR 22 16 = 127 := by
-  constructor
-  · rw [cycleFormula (q := 1) (r := 4) (by decide) (by decide) (by decide) (by decide)];decide
-  constructor
-  · rw [cycleFormula (q := 1) (r := 5) (by decide) (by decide) (by decide) (by decide)];decide
-  constructor
-  · rw [cycleFormula (q := 1) (r := 6) (by decide) (by decide) (by decide) (by decide)];decide
-  rw [cycleFormula (q := 1) (r := 7) (by decide) (by decide) (by decide) (by decide)]
-  decide
-
 theorem liftCycle {k : Nat} (v : Fin n) (hc : rainbowCycle (c ∘ skipEdge v) k) :
     rainbowCycle c k := by
   obtain ⟨P,hp,rfl,hr⟩ := hc
