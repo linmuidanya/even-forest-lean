@@ -9,14 +9,15 @@ other package is required. Use `import EvenForest` for the original API and all 
 
 ## Verified scope
 
-The 199 original manuscript statements have **55 checked proofs**,
-**49 proofs depending on admissions**, **77 open internal proofs**
-and **18 admitted external inputs**. Across all 364 named theorems, 218
+The 199 original manuscript statements have **82 checked proofs**,
+**50 proofs depending on admissions**, **50 open internal proofs**
+and **17 admitted external inputs**. Across all 471 named theorems, 352
 check without `sorryAx`. The main theorem still depends on admissions. All definitions
 are admission-free. See [the proof ledger](COVERAGE.md#proof-ledger) for individual statuses.
 
-The lower bounds in §2, both two-edge cases, vertex deletion, the long-path lemma
-(3.4) and the isolated-edge forcing lemma (4.2) check without admissions.
+The lower bounds in §2, vertex deletion, both two-edge cases, Lemmas 3.4, 3.5 and 4.2,
+and the appendix induction step check without admissions. For spanning hosts,
+`isolatedSpanning` proves Theorem 4.1 without a numerical matching formula.
 For every even forest containing an order-two component and having total order
 `2*m` with `m ≥ 3`, `isolatedPropagation` proves that the excess of the anti-Ramsey
 number over `L m n` cannot grow as the host order increases from `2*m` onward.
