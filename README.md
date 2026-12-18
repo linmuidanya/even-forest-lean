@@ -9,13 +9,15 @@ other package is required. Use `import EvenForest` for the original API and all 
 
 ## Verified scope
 
-The 199 original manuscript statements have **109 checked proofs**,
-**61 proofs depending on admissions**, **14 open internal proofs**
-and **15 admitted external inputs**. Across all 666 named theorems, 573
+The 199 original manuscript statements have **153 checked proofs**,
+**43 proofs depending on admissions**, **0 open internal proofs**
+and **3 admitted external inputs**. Across all 958 named theorems, 896
 check without `sorryAx`. The main theorem still depends on admissions. All definitions
 are admission-free. See [the proof ledger](COVERAGE.md#proof-ledger) for individual statuses.
 
-The nonspanning matching formula, lower bounds in §2, vertex deletion,
+All internal statements have proof bodies. The remaining direct admissions are
+cited inputs. The partition formula and spanning criterion, both matching
+formulas, the two four-vertex paths, lower bounds in §2, vertex deletion,
 both two-edge cases, Lemmas 3.4, 3.5 and 4.2,
 and the appendix induction step check without admissions. For spanning hosts,
 `isolatedSpanning` proves Theorem 4.1 without a numerical matching formula.
@@ -41,7 +43,13 @@ After building, save this check in a Lean file and run `lake env lean <file>`.
 ```lean
 import EvenForest
 open EvenForest
+#print axioms partitionFormula
+#print axioms spanningCriterion
+#print axioms kopylovCycle
+#print axioms matchingSpanning
 #print axioms matchingNonspanning
+#print axioms antiRamsey_matching
+#print axioms isolatedSpanning
 #print axioms forceLongPath
 #print axioms forceD
 #print axioms isolatedPropagation

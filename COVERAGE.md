@@ -10,9 +10,9 @@ ranges below use v4. No submission portal files were checked.
 
 ## How to read the map
 
-The **199 original statements** have 109 checked, 61 dependent, 14 open internal, 15 external.
-Across **666 named theorems** including helpers there are 573 checked, 64 dependent, 14 open internal, 15 external.
-The 29 admissions remain explicit. Every definition is free of admissions.
+The **199 original statements** have 153 checked, 43 dependent, 0 open internal, 3 external.
+Across **958 named theorems** including helpers there are 896 checked, 59 dependent, 0 open internal, 3 external.
+The 3 admissions remain explicit. Every definition is free of admissions.
 
 * **C** denotes a checked proof. Its transitive axiom list excludes `sorryAx`.
 * **D** denotes a Lean proof term that still reaches an admission.
@@ -61,23 +61,23 @@ Lemmas 3.1 and 4.6 are needed.
 | **Prelim** | | |
 | §1.1, §1.3 · 519–522, 564 | **C** [`monotoneAR`](EvenForest/Packing.lean#L87), **C** [`mergeColors`](EvenForest/Finite.lean#L163), **C** [`threshold`](EvenForest/Finite.lean#L190) | Maximum over feasible counts and subgraph containment |
 | §1.3 · 564, 1011–1018 | **C** [`extendRainbow`](EvenForest/Finite.lean#L202), **C** [`repSize`](EvenForest/Finite.lean#L229), **C** [`exchange`](EvenForest/Finite.lean#L237), **C** [`repCopy`](EvenForest/Packing.lean#L76), **C** [`deletionLoss`](EvenForest/Deletion.lean#L52), **C** [`deletionBound`](EvenForest/Deletion.lean#L133), **C** [`deletionMin`](EvenForest/Deletion.lean#L147) | Extend a rainbow graph, count representative edges, restrict the host after deletion |
-| §1.1 (1.1), §1.3 (1.2) · 524–528, 589–600 | **E** [`matchingSpanning`](EvenForest/Prelim.lean#L12), **C** [`matchingNonspanning`](EvenForest/Prelim.lean#L127) | External CLT, FKSS and HY |
-| §1.1 · 529–536 | **C** [`oppositePairConstruction`](EvenForest/Prelim.lean#L55), **C** [`twoEdgesAvoidance`](EvenForest/Prelim.lean#L21), **C** [`twoEdgesFour`](EvenForest/Prelim.lean#L69), **C** [`twoEdgesLarger`](EvenForest/Prelim.lean#L92), **C** [`matchingBranches`](EvenForest/Prelim.lean#L200), **D** [`antiRamsey_matching`](EvenForest/Prelim.lean#L209) | Opposite pairs, common disjoint edge, both matching formulas |
+| §1.1 (1.1), §1.3 (1.2) · 524–528, 589–600 | **C** [`matchingSpanning`](EvenForest/Prelim.lean#L163), **C** [`matchingNonspanning`](EvenForest/Prelim.lean#L279) | External CLT, FKSS and HY |
+| §1.1 · 529–536 | **C** [`oppositePairConstruction`](EvenForest/Prelim.lean#L207), **C** [`twoEdgesAvoidance`](EvenForest/Prelim.lean#L173), **C** [`twoEdgesFour`](EvenForest/Prelim.lean#L221), **C** [`twoEdgesLarger`](EvenForest/Prelim.lean#L244), **C** [`matchingBranches`](EvenForest/Prelim.lean#L352), **C** [`antiRamsey_matching`](EvenForest/Prelim.lean#L361) | Opposite pairs, common disjoint edge, both matching formulas |
 | §1.3 · 566–589, 673–690, 723–736 | **C** [`sandwich`](EvenForest/Packing.lean#L207), **C** [`splitExists`](EvenForest/Packing.lean#L245), **C** [`concatenate`](EvenForest/Packing.lean#L264), **C** [`reserveEdge`](EvenForest/Packing.lean#L270), **C** [`onlyTwoEdges`](EvenForest/Packing.lean#L299), **C** [`onlyTwoFours`](EvenForest/Packing.lean#L302) | Matching inclusion, path concatenation and component order sums |
-| §1.3 and §3 · 690, 986 | **E** [`fangTwoFours`](EvenForest/Prelim.lean#L226) | External FGLX Thm 10 |
+| §1.3 and §3 · 690, 986 | **C** [`fangTwoFours`](EvenForest/Pairs.lean#L846) | External FGLX Thm 10 |
 | §2.1 Lemma 2.1 · 799–821 | **C** [`cliqueKConstruction`](EvenForest/Lower.lean#L177), **C** [`cliqueKLower`](EvenForest/Lower.lean#L182) | Clique coloring on 2m−3 vertices |
 | §2.1 Lemma 2.2 · 824–847 | **C** [`cliqueCConstruction`](EvenForest/Lower.lean#L188), **C** [`cliqueCLower`](EvenForest/Lower.lean#L193) | Clique coloring on 2m−2 vertices, no component of order 1 or 2 |
 | §2.2 Lemma 2.3 · 853–890 | **C** [`linearConstruction`](EvenForest/Lower.lean#L200), **C** [`linearLower`](EvenForest/Lower.lean#L206) | Linear coloring and the perfect matching from sandwich |
 | §2.2 Corollary 2.4 · 893–917 | **C** [`pairLower`](EvenForest/Lower.lean#L212) | cliqueCLower and linearLower |
-| §1.3 (1.4) · 629–667, 703–715 | **C** [`crossover`](EvenForest/Prelim.lean#L165), **C** [`baseGap`](EvenForest/Prelim.lean#L180), **C** [`linearStep`](EvenForest/Prelim.lean#L193) | K, C, L, pairStart and parity arithmetic |
+| §1.3 (1.4) · 629–667, 703–715 | **C** [`crossover`](EvenForest/Prelim.lean#L317), **C** [`baseGap`](EvenForest/Prelim.lean#L332), **C** [`linearStep`](EvenForest/Prelim.lean#L345) | K, C, L, pairStart and parity arithmetic |
 | **Inputs** | | |
-| §3.1 (3.3), (3.4) · 1134–1150 | **E** [`kopylovCycle`](EvenForest/Inputs.lean#L14), **E** [`fklvStability`](EvenForest/Inputs.lean#L18) | External Kopylov and FKLV Thm 2.3, odd stability threshold |
-| App. A · 2091–2095, 2117 | **E** [`fklvDense`](EvenForest/Inputs.lean#L23), **E** [`fklvLift`](EvenForest/Inputs.lean#L27) | External FKLV Lemmas 4.6 and 3.1 for odd k |
-| §3.1 · 1191–1198, 1267–1275, 1354–1361 | **E** [`cycleFormula`](EvenForest/Inputs.lean#L34), **E** [`woodall`](EvenForest/Inputs.lean#L37), **E** [`faudreeSchelp`](EvenForest/Inputs.lean#L40) | External Cycle, Woodall and FS/Kop |
-| §4.1 · 1677, 1710–1713, 1783–1787, 1841 | **C** [`egPath`](EvenForest/Inputs.lean#L154), **E** [`egCycle`](EvenForest/Inputs.lean#L158), **E** [`connectedPathBound`](EvenForest/Inputs.lean#L161), **C** [`ore`](EvenForest/Inputs.lean#L165) | External Erdős–Gallai via FKLV 1.1–1.2, Kop/BGLS and Ore |
-| App. A · 2149 | **E** [`hall`](EvenForest/Inputs.lean#L257) | External Hall |
-| §3.1 (3.2) · 1081–1085, 1228 | **E** [`suzukiForest`](EvenForest/Inputs.lean#L278), **E** [`partitionFormula`](EvenForest/Inputs.lean#L280), **E** [`spanningCriterion`](EvenForest/Inputs.lean#L284) | External SuzukiForest, Edmonds specialization and AA/Suzuki criterion |
-| §3.1 · 1087–1090 | **O** [`tightPartition`](EvenForest/Inputs.lean#L293), **D** [`badPartition`](EvenForest/Inputs.lean#L365) | partitionFormula, tightness of the internal and crossing counts |
+| §3.1 (3.3), (3.4) · 1134–1150 | **C** [`kopylovCycle`](EvenForest/Inputs.lean#L1339), **E** [`fklvStability`](EvenForest/Inputs.lean#L14) | External Kopylov and FKLV Thm 2.3, odd stability threshold |
+| App. A · 2091–2095, 2117 | **C** [`fklvDense`](EvenForest/Inputs.lean#L183), **C** [`fklvLift`](EvenForest/Inputs.lean#L471) | External FKLV Lemmas 4.6 and 3.1 for odd k |
+| §3.1 · 1191–1198, 1267–1275, 1354–1361 | **E** [`cycleFormula`](EvenForest/Inputs.lean#L494), **C** [`woodall`](EvenForest/Inputs.lean#L1562), **C** [`faudreeSchelp`](EvenForest/Inputs.lean#L1856) | External Cycle, Woodall and FS/Kop |
+| §4.1 · 1677, 1710–1713, 1783–1787, 1841 | **C** [`egPath`](EvenForest/Inputs.lean#L608), **C** [`egCycle`](EvenForest/Inputs.lean#L948), **C** [`connectedPathBound`](EvenForest/Inputs.lean#L1880), **C** [`ore`](EvenForest/Inputs.lean#L1890) | External Erdős–Gallai via FKLV 1.1–1.2, Kop/BGLS and Ore |
+| App. A · 2149 | **C** [`hall`](EvenForest/Inputs.lean#L2085) | External Hall |
+| §3.1 (3.2) · 1081–1085, 1228 | **E** [`suzukiForest`](EvenForest/Inputs.lean#L2114), **C** [`partitionFormula`](EvenForest/Inputs.lean#L2754), **C** [`spanningCriterion`](EvenForest/Inputs.lean#L2786) | External SuzukiForest, Edmonds specialization and AA/Suzuki criterion |
+| §3.1 · 1087–1090 | **C** [`tightPartition`](EvenForest/Inputs.lean#L2320), **C** [`badPartition`](EvenForest/Inputs.lean#L2854) | partitionFormula, tightness of the internal and crossing counts |
 | **LongPath** | | |
 | §3.2 Lemma 3.4 · 1383–1406 | **C** [`maximizeComponent`](EvenForest/LongPath.lean#L19), **C** [`noSmallBridge`](EvenForest/LongPath.lean#L28), **C** [`largeComponent`](EvenForest/LongPath.lean#L53), **C** [`longestInComponent`](EvenForest/LongPath.lean#L67), **C** [`forceLongPath`](EvenForest/LongPath.lean#L85) | Maximize component order, exclude bridges, exchange and close a longest path |
 | §3.2 · 1415–1446 | **C** [`outsidePositions`](EvenForest/LongPath.lean#L106), **C** [`singletonComplete`](EvenForest/LongPath.lean#L142), **C** [`completeCrossPath`](EvenForest/LongPath.lean#L259) | forceLongPath, endpoint degree equality and one host edge |
@@ -86,16 +86,16 @@ Lemmas 3.1 and 4.6 are needed.
 | §4.2 Lemma 4.2 · 1963–1991 | **C** [`reservePositions`](EvenForest/LongPath.lean#L674), **C** [`replaceOddEndpoint`](EvenForest/LongPath.lean#L777), **C** [`forceD`](EvenForest/LongPath.lean#L826) | forceLongPath, reserve a host edge and replace one odd position |
 | **PathBase** | | |
 | App. A · 2008–2012 | **C** [`pathConstruction`](EvenForest/PathBase.lean#L92), **C** [`pathLower`](EvenForest/PathBase.lean#L107) | cliqueCLower and a two-color complement |
-| App. A · 2024–2031 | **C** [`incidentChoice`](EvenForest/PathBase.lean#L121), **C** [`denseCorePath`](EvenForest/PathBase.lean#L184), **C** [`balancedCycle`](EvenForest/PathBase.lean#L508), **C** [`nearBipartitePath`](EvenForest/PathBase.lean#L583) | incidentChoice, Ore and balanced bipartite closure |
-| App. A · 2034–2083 | **C** [`pathPartRange`](EvenForest/PathBase.lean#L784), **D** [`fullPathPart`](EvenForest/PathBase.lean#L819), **C** [`longestThreeStar`](EvenForest/PathBase.lean#L901), **D** [`shorterPathPart`](EvenForest/PathBase.lean#L998), **D** [`pathConnected`](EvenForest/PathBase.lean#L1047) | badPartition, egPath, denseCorePath, connectedPathBound and the star case |
-| App. A · 2086–2087 | **O** [`sixClosure`](EvenForest/PathBase.lean#L1084), **O** [`sixLowFour`](EvenForest/PathBase.lean#L1088), **D** [`pathSix`](EvenForest/PathBase.lean#L1092) | pathConnected, maximal extension, denseCorePath and the four low degrees |
-| App. A · 2090–2109 | **C** [`coneBound`](EvenForest/PathBase.lean#L1274), **C** [`coneBipartite`](EvenForest/PathBase.lean#L1382), **D** [`strictStability`](EvenForest/PathBase.lean#L1529), **D** [`onlyEquality`](EvenForest/PathBase.lean#L1596) | Universal vertex, fklvStability, fklvDense and both configurations |
-| App. A · 2112–2133 | **O** [`afterContraction`](EvenForest/PathBase.lean#L1612), **O** [`contractionLeaves`](EvenForest/PathBase.lean#L1619), **O** [`secondContraction`](EvenForest/PathBase.lean#L1624), **D** [`triangleLower`](EvenForest/PathBase.lean#L1629), **D** [`allCommon`](EvenForest/PathBase.lean#L1656) | Contract a thin edge, fklvStability, fklvDense, fklvLift, second contraction and exchange |
+| App. A · 2024–2031 | **C** [`incidentChoice`](EvenForest/PathBase.lean#L121), **C** [`denseCorePath`](EvenForest/PathBase.lean#L184), **C** [`balancedCycle`](EvenForest/PathBase.lean#L440), **C** [`nearBipartitePath`](EvenForest/PathBase.lean#L515) | incidentChoice, Ore and balanced bipartite closure |
+| App. A · 2034–2083 | **C** [`pathPartRange`](EvenForest/PathBase.lean#L716), **C** [`fullPathPart`](EvenForest/PathBase.lean#L751), **C** [`longestThreeStar`](EvenForest/PathBase.lean#L833), **C** [`shorterPathPart`](EvenForest/PathBase.lean#L930), **C** [`pathConnected`](EvenForest/PathBase.lean#L979) | badPartition, egPath, denseCorePath, connectedPathBound and the star case |
+| App. A · 2086–2087 | **C** [`sixClosure`](EvenForest/PathBase.lean#L1535), **C** [`sixLowFour`](EvenForest/PathBase.lean#L1194), **C** [`pathSix`](EvenForest/PathBase.lean#L1627) | pathConnected, maximal extension, denseCorePath and the four low degrees |
+| App. A · 2090–2109 | **C** [`coneBound`](EvenForest/PathBase.lean#L1336), **C** [`coneBipartite`](EvenForest/PathBase.lean#L1711), **D** [`strictStability`](EvenForest/PathBase.lean#L1842), **D** [`onlyEquality`](EvenForest/PathBase.lean#L1909) | Universal vertex, fklvStability, fklvDense and both configurations |
+| App. A · 2112–2133 | **C** [`afterContraction`](EvenForest/PathBase.lean#L2116), **D** [`contractionLeaves`](EvenForest/PathBase.lean#L2438), **D** [`secondContraction`](EvenForest/PathBase.lean#L2507), **D** [`triangleLower`](EvenForest/PathBase.lean#L2565), **D** [`allCommon`](EvenForest/PathBase.lean#L2592) | Contract a thin edge, fklvStability, fklvDense, fklvLift, second contraction and exchange |
 | **Equality** | | |
 | App. A · 2135–2147 | **D** [`lowStructure`](EvenForest/Equality.lean#L88) | allCommon and the equality color count |
-| App. A · 2149–2153 | **D** [`gapSelection`](EvenForest/Equality.lean#L160), **D** [`hallAssembly`](EvenForest/Equality.lean#L266) | Hall on common choices in consecutive gaps |
-| App. A · 2155–2161 | **O** [`fourObstruction`](EvenForest/Equality.lean#L297), **C** [`sixNineEdges`](EvenForest/Equality.lean#L304), **O** [`fourEdgeForest`](EvenForest/Equality.lean#L372), **O** [`fourFinish`](EvenForest/Equality.lean#L377) | lowStructure, hallAssembly, connectedPathBound and a four-edge forest |
-| App. A · 2163–2176 | **O** [`noFourClassification`](EvenForest/Equality.lean#L388), **O** [`matchingAssembly`](EvenForest/Equality.lean#L392), **O** [`forkAssembly`](EvenForest/Equality.lean#L395), **O** [`starTriangleAssembly`](EvenForest/Equality.lean#L399), **D** [`equalityMin`](EvenForest/Equality.lean#L407) | fourFinish, matching, fork with disjoint edge, star and triangle cases, exchange and hallAssembly |
+| App. A · 2149–2153 | **C** [`gapSelection`](EvenForest/Equality.lean#L160), **C** [`hallAssembly`](EvenForest/Equality.lean#L266) | Hall on common choices in consecutive gaps |
+| App. A · 2155–2161 | **D** [`fourObstruction`](EvenForest/Equality.lean#L544), **C** [`sixNineEdges`](EvenForest/Equality.lean#L630), **C** [`fourEdgeForest`](EvenForest/Equality.lean#L813), **D** [`fourFinish`](EvenForest/Equality.lean#L923) | lowStructure, hallAssembly, connectedPathBound and a four-edge forest |
+| App. A · 2163–2176 | **C** [`noFourClassification`](EvenForest/Equality.lean#L1040), **D** [`matchingAssembly`](EvenForest/Equality.lean#L1287), **D** [`forkAssembly`](EvenForest/Equality.lean#L1360), **D** [`starTriangleAssembly`](EvenForest/Equality.lean#L1758), **D** [`equalityMin`](EvenForest/Equality.lean#L1785) | fourFinish, matching, fork with disjoint edge, star and triangle cases, exchange and hallAssembly |
 | **Appendix** | | |
 | App. A · 2180–2188 | **C** [`inductionConnected`](EvenForest/Appendix.lean#L13) | Maximizing representative and largeComponent |
 | App. A · 2190–2203 | **C** [`prescribedPositions`](EvenForest/Appendix.lean#L41), **C** [`rotateOutside`](EvenForest/Appendix.lean#L181), **C** [`replaceHalves`](EvenForest/Appendix.lean#L199), **C** [`wingsPath`](EvenForest/Appendix.lean#L289), **C** [`prependOutside`](EvenForest/Appendix.lean#L293), **C** [`pathFinish`](EvenForest/Appendix.lean#L304) | Prescribed start, rotation, three cliques or outside singletons |
@@ -105,78 +105,93 @@ Lemmas 3.1 and 4.6 are needed.
 | **Cycles** | | |
 | §1.3 (1.3), §3 (3.1) · 615–628, 940–1029 | **D** [`initialBounds`](EvenForest/Cycles.lean#L34), **D** [`pairClique`](EvenForest/Cycles.lean#L42), **D** [`criticalDegree`](EvenForest/Cycles.lean#L51) | sandwich, monotoneAR, cliqueCLower, linearLower, yuanEvenPath, crossover, baseGap and deletionBound |
 | §3.1 Lemma 3.2 · 1092–1132 | **C** [`unattachedComponent`](EvenForest/Cycles.lean#L64), **D** [`noConsecutive`](EvenForest/Cycles.lean#L86), **C** [`outsideColors`](EvenForest/Cycles.lean#L111), **C** [`forbiddenAttachments`](EvenForest/Cycles.lean#L278), **D** [`cycleSplitting`](EvenForest/Cycles.lean#L377) | criticalDegree, outside colors, forbidden positions and nonconsecutive neighbors |
-| §3.1 odd m ≥ 11 · 1153–1189 | **C** [`oddBlockCount`](EvenForest/Cycles.lean#L474), **D** [`largeOddTwoConnected`](EvenForest/Cycles.lean#L582), **D** [`criticalRim`](EvenForest/Cycles.lean#L677), **D** [`oddObstruction`](EvenForest/Cycles.lean#L700) | Block counts, kopylovCycle, unattachedComponent and cycleSplitting |
-| §3.1 odd m = 5, 7, 9 · 1191–1216 | **D** [`cycleSmallValues`](EvenForest/Cycles.lean#L716), **D** [`oddSevenNine`](EvenForest/Cycles.lean#L727), **D** [`fiveDeletion`](EvenForest/Cycles.lean#L791), **C** [`fiveMin`](EvenForest/Cycles.lean#L824) | cycleFormula, deletionLoss, extendRainbow and criticalDegree |
-| §3.1 even m ≥ 8 · 1228–1293 | **C** [`uniqueDisappearance`](EvenForest/Cycles.lean#L839), **D** [`disappearingIncidences`](EvenForest/Cycles.lean#L986), **C** [`threeGroupsBound`](EvenForest/Cycles.lean#L1086), **D** [`evenConnected`](EvenForest/Cycles.lean#L1100), **D** [`evenCut`](EvenForest/Cycles.lean#L1264), **D** [`evenLargeRim`](EvenForest/Cycles.lean#L1281) | Disappearing colors, spanningCriterion, Woodall and criticalRim |
-| §3.1 Lemma 3.3 · 1295–1340 | **D** [`trimmedStability`](EvenForest/Cycles.lean#L1942), **D** [`alternatingBound`](EvenForest/Cycles.lean#L1728), **C** [`tenSwitch`](EvenForest/Cycles.lean#L1344), **C** [`switchRim`](EvenForest/Cycles.lean#L1452), **D** [`evenExchange`](EvenForest/Cycles.lean#L1973) | cycleSplitting, fklvStability, alternating classes, tenSwitch and switchRim |
-| §3.1 m = 6 · 1342–1377 | **D** [`pathSmallValues`](EvenForest/Cycles.lean#L2017), **D** [`sixComponent`](EvenForest/Cycles.lean#L2025), **C** [`sixTen`](EvenForest/Cycles.lean#L2172), **O** [`sixEleven`](EvenForest/Cycles.lean#L2203) | cycleSmallValues, criticalDegree, tenSwitch, faudreeSchelp and the components of order 10 or 11 |
+| §3.1 odd m ≥ 11 · 1153–1189 | **C** [`oddBlockCount`](EvenForest/Cycles.lean#L474), **D** [`largeOddTwoConnected`](EvenForest/Cycles.lean#L582), **C** [`criticalRim`](EvenForest/Cycles.lean#L701), **D** [`oddObstruction`](EvenForest/Cycles.lean#L709) | Block counts, kopylovCycle, unattachedComponent and cycleSplitting |
+| §3.1 odd m = 5, 7, 9 · 1191–1216 | **D** [`cycleSmallValues`](EvenForest/Cycles.lean#L725), **D** [`oddSevenNine`](EvenForest/Cycles.lean#L1350), **D** [`fiveDeletion`](EvenForest/Cycles.lean#L1353), **C** [`fiveMin`](EvenForest/Cycles.lean#L776) | cycleFormula, deletionLoss, extendRainbow and criticalDegree |
+| §3.1 even m ≥ 8 · 1228–1293 | **C** [`uniqueDisappearance`](EvenForest/Cycles.lean#L791), **D** [`disappearingIncidences`](EvenForest/Cycles.lean#L963), **C** [`threeGroupsBound`](EvenForest/Cycles.lean#L1069), **D** [`evenConnected`](EvenForest/Cycles.lean#L1083), **D** [`evenCut`](EvenForest/Cycles.lean#L1247), **D** [`evenLargeRim`](EvenForest/Cycles.lean#L1358) | Disappearing colors, spanningCriterion, Woodall and criticalRim |
+| §3.1 Lemma 3.3 · 1295–1340 | **D** [`trimmedStability`](EvenForest/Cycles.lean#L2019), **D** [`alternatingBound`](EvenForest/Cycles.lean#L1805), **C** [`tenSwitch`](EvenForest/Cycles.lean#L1421), **C** [`switchRim`](EvenForest/Cycles.lean#L1529), **D** [`evenExchange`](EvenForest/Cycles.lean#L2050) | cycleSplitting, fklvStability, alternating classes, tenSwitch and switchRim |
+| §3.1 m = 6 · 1342–1377 | **C** [`pathSmallValues`](EvenForest/Cycles.lean#L2094), **D** [`sixComponent`](EvenForest/Cycles.lean#L2250), **C** [`sixTen`](EvenForest/Cycles.lean#L2363), **D** [`sixEleven`](EvenForest/Cycles.lean#L2555) | cycleSmallValues, criticalDegree, tenSwitch, faudreeSchelp and the components of order 10 or 11 |
 | **Pairs** | | |
 | §3 base · 992–1034, §3.1 | **D** [`fiveBase`](EvenForest/Pairs.lean#L12), **D** [`sixBase`](EvenForest/Pairs.lean#L26), **D** [`oddBase`](EvenForest/Pairs.lean#L48), **D** [`evenBase`](EvenForest/Pairs.lean#L62), **D** [`pairBase`](EvenForest/Pairs.lean#L80) | Odd and even obstructions, exceptional cases, splitLongPath for m = 5, threshold and reordering |
 | §3 induction · 1036–1067 | **C** [`cheapDeletion`](EvenForest/Pairs.lean#L90), **C** [`pairStep`](EvenForest/Pairs.lean#L103) | splitLongPath, deletionBound and linearStep |
-| §3 Theorem 3.1 · 923–931 | **D** [`twoPaths`](EvenForest/Pairs.lean#L114) | pairLower, pairClique, fangTwoFours, pairBase and pairStep |
+| §3 Theorem 3.1 · 923–931 | **D** [`twoPaths`](EvenForest/Pairs.lean#L870) | pairLower, pairClique, fangTwoFours, pairBase and pairStep |
 | **Spanning** | | |
-| §4.1 · 1585–1600 | **C** [`orientMatching`](EvenForest/Spanning.lean#L241), **D** [`arcThreshold`](EvenForest/Spanning.lean#L447) | Average endpoint orientations and matchingSpanning |
-| §4.1 · 1602–1630 | **C** [`shortDirected`](EvenForest/Spanning.lean#L470), **C** [`directedCycleCase`](EvenForest/Spanning.lean#L914), **C** [`directedOpenCase`](EvenForest/Spanning.lean#L936), **C** [`missingArcStar`](EvenForest/Spanning.lean#L1108), **C** [`directedEqualityCase`](EvenForest/Spanning.lean#L1192), **C** [`directedBound`](EvenForest/Spanning.lean#L1265) | Short directed paths, cycle and open cases, common head or tail at equality |
-| §4.1 · 1632–1639 | **C** [`directedLift`](EvenForest/Spanning.lean#L1277), **C** [`spanningD`](EvenForest/Spanning.lean#L1336) | Rainbow perfect matching, extendRainbow, orientMatching, directedBound and directedLift |
+| §4.1 · 1585–1600 | **C** [`orientMatching`](EvenForest/Spanning.lean#L241), **C** [`arcThreshold`](EvenForest/Spanning.lean#L296) | Average endpoint orientations and matchingSpanning |
+| §4.1 · 1602–1630 | **C** [`shortDirected`](EvenForest/Spanning.lean#L319), **C** [`directedCycleCase`](EvenForest/Spanning.lean#L763), **C** [`directedOpenCase`](EvenForest/Spanning.lean#L785), **C** [`missingArcStar`](EvenForest/Spanning.lean#L957), **C** [`directedEqualityCase`](EvenForest/Spanning.lean#L1041), **C** [`directedBound`](EvenForest/Spanning.lean#L1114) | Short directed paths, cycle and open cases, common head or tail at equality |
+| §4.1 · 1632–1639 | **C** [`directedLift`](EvenForest/Spanning.lean#L1126), **C** [`spanningD`](EvenForest/Spanning.lean#L1185) | Rainbow perfect matching, extendRainbow, orientMatching, directedBound and directedLift |
 | **Blocks** | | |
-| §4 · 1506–1534, §4.1 (4.1)–(4.2) · 1641–1673 | **D** [`matchStart`](EvenForest/Blocks.lean#L38), **C** [`dCrossover`](EvenForest/Blocks.lean#L61), **C** [`hostRange`](EvenForest/Blocks.lean#L66), **C** [`firstHosts`](EvenForest/Blocks.lean#L82), **C** [`earlyColors`](EvenForest/Blocks.lean#L91) | Both matching formulas and exact doubled threshold |
+| §4 · 1506–1534, §4.1 (4.1)–(4.2) · 1641–1673 | **C** [`matchStart`](EvenForest/Blocks.lean#L38), **C** [`dCrossover`](EvenForest/Blocks.lean#L61), **C** [`hostRange`](EvenForest/Blocks.lean#L66), **C** [`firstHosts`](EvenForest/Blocks.lean#L82), **C** [`earlyColors`](EvenForest/Blocks.lean#L91) | Both matching formulas and exact doubled threshold |
 | §4.1 · 1675–1677 | **C** [`chooseOutside`](EvenForest/Blocks.lean#L153), **C** [`openHamilton`](EvenForest/Blocks.lean#L252) | Disjoint host edges, discard both colors and Ore |
 | §4.1 (4.3) · 1680–1717 | **C** [`partsCount`](EvenForest/Blocks.lean#L394), **C** [`largePart`](EvenForest/Blocks.lean#L481), **C** [`joinParts`](EvenForest/Blocks.lean#L529) | badPartition, largest part counting and egPath |
 | §4.1 · 1719–1757 | **C** [`smallPartPaths`](EvenForest/Blocks.lean#L635), **C** [`exactPartHamilton`](EvenForest/Blocks.lean#L656), **C** [`exactPartFinish`](EvenForest/Blocks.lean#L726) | largePart, joinParts, egPath, Ore, chooseOutside and openHamilton |
-| §4.1 · 1759–1827 | **C** [`biggerPartRange`](EvenForest/Blocks.lean#L857), **D** [`biggerPartBounds`](EvenForest/Blocks.lean#L956), **D** [`earlyConnected`](EvenForest/Blocks.lean#L970) | Previous part cases, egPath and connectedPathBound |
-| §4.1 (4.4) · 1830–1864 | **C** [`blockAttachment`](EvenForest/Blocks.lean#L1095), **C** [`outsideSearch`](EvenForest/Blocks.lean#L1315), **C** [`longCycleGivesD`](EvenForest/Blocks.lean#L1335), **C** [`getBlock`](EvenForest/Blocks.lean#L1449), **D** [`longestBlock`](EvenForest/Blocks.lean#L1569), **D** [`circumferenceLower`](EvenForest/Blocks.lean#L1593) | Longest cycle block, unique attachment, depth-first search, egCycle and earlyColors |
-| §4.1 · 1866–1907 | **C** [`largerBlockGap`](EvenForest/Blocks.lean#L1623), **D** [`largerBlock`](EvenForest/Blocks.lean#L1674) | longestBlock, circumferenceLower, kopylovCycle and largerBlockGap |
-| §4.1 · 1909–1934 | **D** [`shortBlockEstimate`](EvenForest/Blocks.lean#L1693), **C** [`shortBlockGap`](EvenForest/Blocks.lean#L1718) | longestBlock, hostRange, convex estimate including m = 7, 8 |
-| §4.1 · 1936–1958 | **D** [`fullBlock`](EvenForest/Blocks.lean#L1747), **D** [`earlyD`](EvenForest/Blocks.lean#L1780), **D** [`throughFirst`](EvenForest/Blocks.lean#L1806), **D** [`baseD`](EvenForest/Blocks.lean#L1814) | chooseOutside, openHamilton, earlyConnected, all three block cases, spanningD and matchStart |
-| §4 · 1547–1567, §4.2 | **D** [`stepD`](EvenForest/Blocks.lean#L1820), **D** [`nonspanningD`](EvenForest/Blocks.lean#L1834) | throughFirst, baseD, deletionMin, linearStep and forceD |
-| §4 Theorem 4.1 · 1467–1497 | **C** [`oneEdgeCase`](EvenForest/Spanning.lean#L1364), **D** [`isolatedForest`](EvenForest/Blocks.lean#L1849) | m = 1, identity at m = 2, sandwich, reserveEdge, monotoneAR, spanningD and nonspanningD |
+| §4.1 · 1759–1827 | **C** [`biggerPartRange`](EvenForest/Blocks.lean#L857), **C** [`biggerPartBounds`](EvenForest/Blocks.lean#L956), **C** [`earlyConnected`](EvenForest/Blocks.lean#L970) | Previous part cases, egPath and connectedPathBound |
+| §4.1 (4.4) · 1830–1864 | **C** [`blockAttachment`](EvenForest/Blocks.lean#L1095), **C** [`outsideSearch`](EvenForest/Blocks.lean#L1315), **C** [`longCycleGivesD`](EvenForest/Blocks.lean#L1335), **C** [`getBlock`](EvenForest/Blocks.lean#L1410), **C** [`longestBlock`](EvenForest/Blocks.lean#L1530), **C** [`circumferenceLower`](EvenForest/Blocks.lean#L1554) | Longest cycle block, unique attachment, depth-first search, egCycle and earlyColors |
+| §4.1 · 1866–1907 | **C** [`largerBlockGap`](EvenForest/Blocks.lean#L1584), **C** [`largerBlock`](EvenForest/Blocks.lean#L1635) | longestBlock, circumferenceLower, kopylovCycle and largerBlockGap |
+| §4.1 · 1909–1934 | **C** [`shortBlockEstimate`](EvenForest/Blocks.lean#L1654), **C** [`shortBlockGap`](EvenForest/Blocks.lean#L1679) | longestBlock, hostRange, convex estimate including m = 7, 8 |
+| §4.1 · 1936–1958 | **C** [`fullBlock`](EvenForest/Blocks.lean#L1708), **C** [`earlyD`](EvenForest/Blocks.lean#L1741), **C** [`throughFirst`](EvenForest/Blocks.lean#L1767), **C** [`baseD`](EvenForest/Blocks.lean#L1775) | chooseOutside, openHamilton, earlyConnected, all three block cases, spanningD and matchStart |
+| §4 · 1547–1567, §4.2 | **C** [`stepD`](EvenForest/Blocks.lean#L1781), **C** [`nonspanningD`](EvenForest/Blocks.lean#L1795) | throughFirst, baseD, deletionMin, linearStep and forceD |
+| §4 Theorem 4.1 · 1467–1497 | **C** [`oneEdgeCase`](EvenForest/Spanning.lean#L1213), **C** [`isolatedForest`](EvenForest/Blocks.lean#L1810) | m = 1, identity at m = 2, sandwich, reserveEdge, monotoneAR, spanningD and nonspanningD |
 | **EvenForest** | | |
-| §1.2 Theorem 1.1 · 550–559, 784–786 | **D** [`antiRamsey_no_isolated_edge`](EvenForest.lean#L22), **D** [`antiRamsey_has_isolated_edge`](EvenForest.lean#L33), **D** [`antiRamsey_even_linear_forest`](EvenForest.lean#L41), **D** [`classification`](EvenForest.lean#L56) | splitExists, concatenate, monotoneAR, cliqueCLower, linearLower, twoPaths, isolatedForest and antiRamsey_matching |
+| §1.2 Theorem 1.1 · 550–559, 784–786 | **D** [`antiRamsey_no_isolated_edge`](EvenForest.lean#L22), **C** [`antiRamsey_has_isolated_edge`](EvenForest.lean#L33), **D** [`antiRamsey_even_linear_forest`](EvenForest.lean#L41), **D** [`classification`](EvenForest.lean#L56) | splitExists, concatenate, monotoneAR, cliqueCLower, linearLower, twoPaths, isolatedForest and antiRamsey_matching |
 
 ## Dependency audit
 
 These counts describe distinct open statements reached by the current proof terms
 after importing the root module. The underlying results of admitted lemmas may
 introduce further dependencies when proved. The complete ledger above includes them. The external labels in the argument column
-identify the original citations. The nonspanning matching formula, Erdős–Gallai
-path bound and Ore's theorem now have checked Lean proofs.
+identify the original citations. Both matching formulas, Erdős–Gallai
+path and cycle bounds, Hall's and Ore's theorems, both FKLV auxiliary
+lemmas, the partition formula and the spanning criterion have checked Lean proofs.
 
 | Result | Open internal | External |
 |---|---:|---:|
-| **C** [`matchingNonspanning`](EvenForest/Prelim.lean#L127) | 0 | 0 |
-| **C** [`twoEdgesFour`](EvenForest/Prelim.lean#L69) | 0 | 0 |
-| **C** [`twoEdgesLarger`](EvenForest/Prelim.lean#L92) | 0 | 0 |
+| **C** [`fangTwoFours`](EvenForest/Pairs.lean#L846) | 0 | 0 |
+| **C** [`matchingSpanning`](EvenForest/Prelim.lean#L163) | 0 | 0 |
+| **C** [`antiRamsey_matching`](EvenForest/Prelim.lean#L361) | 0 | 0 |
+| **C** [`arcThreshold`](EvenForest/Spanning.lean#L296) | 0 | 0 |
+| **C** [`kopylovCycle`](EvenForest/Inputs.lean#L1339) | 0 | 0 |
+| **C** [`twoVines`](EvenForest/Vines.lean#L138) | 0 | 0 |
+| **C** [`vinePair`](EvenForest/Vines.lean#L338) | 0 | 0 |
+| **C** [`kopylovPathCycle`](EvenForest/Vines.lean#L796) | 0 | 0 |
+| **C** [`woodall`](EvenForest/Inputs.lean#L1562) | 0 | 0 |
+| **C** [`faudreeSchelp`](EvenForest/Inputs.lean#L1856) | 0 | 0 |
+| **C** [`matchingNonspanning`](EvenForest/Prelim.lean#L279) | 0 | 0 |
+| **C** [`egPath`](EvenForest/Inputs.lean#L608) | 0 | 0 |
+| **C** [`egCycle`](EvenForest/Inputs.lean#L948) | 0 | 0 |
+| **C** [`hall`](EvenForest/Inputs.lean#L2085) | 0 | 0 |
+| **C** [`fklvDense`](EvenForest/Inputs.lean#L183) | 0 | 0 |
+| **C** [`fklvLift`](EvenForest/Inputs.lean#L471) | 0 | 0 |
+| **C** [`partitionFormula`](EvenForest/Inputs.lean#L2754) | 0 | 0 |
+| **C** [`spanningCriterion`](EvenForest/Inputs.lean#L2786) | 0 | 0 |
+| **C** [`tightPartition`](EvenForest/Inputs.lean#L2320) | 0 | 0 |
+| **C** [`twoEdgesFour`](EvenForest/Prelim.lean#L221) | 0 | 0 |
+| **C** [`twoEdgesLarger`](EvenForest/Prelim.lean#L244) | 0 | 0 |
 | **C** [`twoEdgeClassification`](EvenForest.lean#L13) | 0 | 0 |
 | **C** [`noEdgeLower`](EvenForest/Cycles.lean#L23) | 0 | 0 |
 | **C** [`isolatedLower`](EvenForest.lean#L7) | 0 | 0 |
 | **C** [`forceLongPath`](EvenForest/LongPath.lean#L85) | 0 | 0 |
 | **C** [`forceD`](EvenForest/LongPath.lean#L826) | 0 | 0 |
 | **C** [`isolatedPropagation`](EvenForest/LongPath.lean#L873) | 0 | 0 |
-| **C** [`isolatedSpanning`](EvenForest/Spanning.lean#L1389) | 0 | 0 |
+| **C** [`isolatedSpanning`](EvenForest/Spanning.lean#L1238) | 0 | 0 |
 | **C** [`pairStep`](EvenForest/Pairs.lean#L103) | 0 | 0 |
 | **C** [`pathStep`](EvenForest/Appendix.lean#L392) | 0 | 0 |
-| **C** [`ore`](EvenForest/Inputs.lean#L165) | 0 | 0 |
+| **C** [`ore`](EvenForest/Inputs.lean#L1890) | 0 | 0 |
 | **C** [`longCycleGivesD`](EvenForest/Blocks.lean#L1335) | 0 | 0 |
 | **C** [`pathLower`](EvenForest/PathBase.lean#L107) | 0 | 0 |
 | **C** [`inductionConnected`](EvenForest/Appendix.lean#L13) | 0 | 0 |
-| **D** [`yuanEvenPath`](EvenForest/Appendix.lean#L413) | 10 | 6 |
+| **D** [`yuanEvenPath`](EvenForest/Appendix.lean#L413) | 0 | 1 |
 | **C** [`splitLongPath`](EvenForest/LongPath.lean#L665) | 0 | 0 |
-| **D** [`twoPaths`](EvenForest/Pairs.lean#L114) | 11 | 10 |
-| **C** [`spanningD`](EvenForest/Spanning.lean#L1336) | 0 | 0 |
-| **D** [`nonspanningD`](EvenForest/Blocks.lean#L1834) | 1 | 6 |
-| **D** [`isolatedForest`](EvenForest/Blocks.lean#L1849) | 1 | 6 |
-| **D** [`antiRamsey_no_isolated_edge`](EvenForest.lean#L22) | 11 | 10 |
-| **D** [`antiRamsey_has_isolated_edge`](EvenForest.lean#L33) | 1 | 6 |
-| **D** [`classification`](EvenForest.lean#L56) | 11 | 12 |
-| **D** [`antiRamsey_even_linear_forest`](EvenForest.lean#L41) | 11 | 12 |
+| **D** [`twoPaths`](EvenForest/Pairs.lean#L870) | 0 | 1 |
+| **C** [`spanningD`](EvenForest/Spanning.lean#L1185) | 0 | 0 |
+| **C** [`nonspanningD`](EvenForest/Blocks.lean#L1795) | 0 | 0 |
+| **C** [`isolatedForest`](EvenForest/Blocks.lean#L1810) | 0 | 0 |
+| **D** [`antiRamsey_no_isolated_edge`](EvenForest.lean#L22) | 0 | 1 |
+| **C** [`antiRamsey_has_isolated_edge`](EvenForest.lean#L33) | 0 | 0 |
+| **D** [`classification`](EvenForest.lean#L56) | 0 | 1 |
+| **D** [`antiRamsey_even_linear_forest`](EvenForest.lean#L41) | 0 | 1 |
 
 ### Open dependencies currently reached by the main formula
 
-* **Cycles** · **O** [`sixEleven`](EvenForest/Cycles.lean#L2203)
-* **Equality** · **O** [`forkAssembly`](EvenForest/Equality.lean#L395), **O** [`fourFinish`](EvenForest/Equality.lean#L377), **O** [`matchingAssembly`](EvenForest/Equality.lean#L392), **O** [`noFourClassification`](EvenForest/Equality.lean#L388), **O** [`starTriangleAssembly`](EvenForest/Equality.lean#L399)
-* **Inputs** · **E** [`connectedPathBound`](EvenForest/Inputs.lean#L161), **E** [`cycleFormula`](EvenForest/Inputs.lean#L34), **E** [`egCycle`](EvenForest/Inputs.lean#L158), **E** [`fklvDense`](EvenForest/Inputs.lean#L23), **E** [`fklvStability`](EvenForest/Inputs.lean#L18), **E** [`hall`](EvenForest/Inputs.lean#L257), **E** [`kopylovCycle`](EvenForest/Inputs.lean#L14), **E** [`partitionFormula`](EvenForest/Inputs.lean#L280), **E** [`spanningCriterion`](EvenForest/Inputs.lean#L284), **O** [`tightPartition`](EvenForest/Inputs.lean#L293), **E** [`woodall`](EvenForest/Inputs.lean#L37)
-* **PathBase** · **O** [`contractionLeaves`](EvenForest/PathBase.lean#L1619), **O** [`secondContraction`](EvenForest/PathBase.lean#L1624), **O** [`sixClosure`](EvenForest/PathBase.lean#L1084), **O** [`sixLowFour`](EvenForest/PathBase.lean#L1088)
-* **Prelim** · **E** [`fangTwoFours`](EvenForest/Prelim.lean#L226), **E** [`matchingSpanning`](EvenForest/Prelim.lean#L12)
+* **Inputs** · **E** [`fklvStability`](EvenForest/Inputs.lean#L14)
 
 ### Supporting proofs
 
@@ -193,11 +208,24 @@ bounds shared by Lemma 3.5 and Appendix A. [RimTools](EvenForest/RimTools.lean) 
 
 ### Proof choices
 
+For (3.2), `thinToRainbow` repeatedly removes an edge while preserving
+the partition inequalities. Two indispensable edges of one color would force
+incompatible tight partitions by `uncrossPartitions`. The resulting rainbow graph
+has a spanning forest by `spanningParts`. Neither this proof nor the spanning
+criterion uses `suzukiForest`. The direct arguments for `fklvDense` and
+`fklvLift` live in [Inputs](EvenForest/Inputs.lean).
 The [FKSS proof](EvenForest/FKSS/Bound.lean) counts edges after removing
 the colors of an `(m-1)`-matching. The strict hypothesis `2*m < n` supplies
 three free vertices. The induction starts from `twoEdgesLarger`.
+The proof of `fangTwoFours` in [Pairs](EvenForest/Pairs.lean) uses rainbow
+matchings on eight and nine vertices and vertex deletion thereafter.
 The matching orientation argument uses conditional expectations. The open directed-path
 case counts by deletion and cycle insertion. The spanning reduction only needs lower
 bounds on the matching number, proved directly with the triple and linear colorings.
-The closed form `arcThreshold` remains dependent on the separate spanning matching
-formula. Both three-clique cases use a common rainbow path construction.
+The closed form `arcThreshold` also checks. The [perfect matching proof](EvenForest/HY.lean)
+adapts Haas and Young (2012), §§2–3, including a kernel-checked finite case.
+[Vines](EvenForest/Vines.lean) proves two disjoint links and Kopylov's path-to-cycle
+lemma. [Inputs](EvenForest/Inputs.lean) proves Kopylov’s bound by saturation and
+disintegration, then derives Woodall and Faudree–Schelp. The small cases for cycles use direct partition and circumference bounds,
+so the main theorem no longer requires the general `cycleFormula`.
+Both three-clique cases use a common rainbow path construction.
