@@ -1,6 +1,6 @@
 # Theorem 1.1 · paper and Lean
 
-**[Lean Blueprint](https://linmuidanya.github.io/even-forest-lean/)** · [Interactive dependency graph](https://linmuidanya.github.io/even-forest-lean/dep_graph_document.html) · [Build and check the blueprint](blueprint/src/README.md)
+[arXiv](https://arxiv.org/abs/2612.35802) · **[Lean Blueprint](https://linmuidanya.github.io/even-forest-lean/)** · [Interactive dependency graph](https://linmuidanya.github.io/even-forest-lean/dep_graph_document.html) · [Build and check the blueprint](blueprint/src/README.md)
 
 [Two-page comparison](Theorem-1.1.pdf) · [Standalone comparison](THEOREM.md) · [Theorem in Lean](EvenForest/Main.lean#L56-L62) · [Proof ledger](COVERAGE.md) · [Run the checks](Check.lean)
 
