@@ -1,8 +1,25 @@
-# Theorem 1.1 · paper and Lean
+# Anti-Ramsey Numbers of Linear Forests with Even-Order Paths
 
-[arXiv](https://arxiv.org/abs/2612.35802) · **[Lean Blueprint](https://linmuidanya.github.io/even-forest-lean/)** · [Interactive dependency graph](https://linmuidanya.github.io/even-forest-lean/dep_graph_document.html) · [Build and check the blueprint](blueprint/src/README.md)
+Lean 4 formalization of Theorem 1.1 of Duo-Lei Wang's [*Anti-Ramsey Numbers of Linear Forests with Even-Order Paths*](https://arxiv.org/abs/2612.35802). The theorem determines the exact anti-Ramsey number of a disjoint union of at least two even-order paths on every admissible complete host.
 
-[Two-page comparison](Theorem-1.1.pdf) · [Standalone comparison](THEOREM.md) · [Theorem in Lean](EvenForest/Main.lean#L56-L62) · [Proof ledger](COVERAGE.md) · [Run the checks](Check.lean)
+## Related research
+
+| Family | Paper | Lean repository | Proof blueprint |
+|---|---|---|---|
+| Even-order paths | [arXiv:2612.35802](https://arxiv.org/abs/2612.35802) | [even-forest-lean](https://github.com/linmuidanya/even-forest-lean) | [Interactive blueprint](https://linmuidanya.github.io/even-forest-lean/) · [Dependency graph](https://linmuidanya.github.io/even-forest-lean/dep_graph_document.html) |
+| Odd-order paths | [AI-assisted working draft (PDF)](https://github.com/linmuidanya/odd-forest-lean/blob/main/Odd-Linear-Forests-AI-Assisted-Working-Draft.pdf) | [odd-forest-lean](https://github.com/linmuidanya/odd-forest-lean) | [Proof blueprint](https://github.com/linmuidanya/odd-forest-lean/blob/main/BLUEPRINT.md) · [Coverage](https://github.com/linmuidanya/odd-forest-lean/blob/main/COVERAGE.md) |
+| Mixed odd- and even-order paths | [AI-assisted working draft (PDF)](https://github.com/linmuidanya/mixed-forest-lean/blob/main/Mixed-Linear-Forests-AI-Assisted-Working-Draft.pdf) | [mixed-forest-lean](https://github.com/linmuidanya/mixed-forest-lean) | [Proof map](https://github.com/linmuidanya/mixed-forest-lean/blob/main/BLUEPRINT.md) · [Coverage](https://github.com/linmuidanya/mixed-forest-lean/blob/main/COVERAGE.md) |
+
+Here the order of a path means its number of vertices. The Odd and Mixed formalizations build on pinned versions of the EvenForest Lean package. Neither their manuscripts nor their formalizations have undergone human review. The working drafts are public on the basis of the author's confidence in the separate machine-checked Lean results; final manuscripts will be released after the author's personal review.
+
+## Start here: the even-forest theorem
+
+- [Two-page paper/Lean comparison](Theorem-1.1.pdf) and [standalone theorem explanation](THEOREM.md).
+- [Formal theorem](EvenForest/Main.lean#L56-L62) and [proof ledger](COVERAGE.md).
+- [Interactive proof blueprint](https://linmuidanya.github.io/even-forest-lean/), [dependency graph](https://linmuidanya.github.io/even-forest-lean/dep_graph_document.html), and [blueprint build instructions](blueprint/src/README.md).
+- [Verification and arithmetic checks](Check.lean).
+
+## Detailed paper-to-Lean comparison
 
 **Finding.** The two cases in Theorem 1.1 on page 2 agree with [`classification`](EvenForest/Main.lean#L56). The reference is the 39-page *Anti-Ramsey Numbers of Disjoint Even-Order Paths*, saved `Disjoint-Even-Order-Paths.tex` v4, 16 December 2026, lines 550–558. The [source hashes](COVERAGE.md#manuscript-coverage) identify the compared files. No submission portal copy was checked.
 
